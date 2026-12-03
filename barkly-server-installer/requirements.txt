@@ -1,0 +1,6 @@
+requests>=2.32,<3
+typing_extensions>=4.12,<5
+psutil>=6.1,<7
+keyring>=25,<26
+playwright>=1.50,<2
+tomli>=2,<3; python_version < "3.11"
