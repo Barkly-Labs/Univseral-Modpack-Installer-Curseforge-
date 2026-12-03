@@ -1,0 +1,387 @@
+# 🖤 GitHub Copilot Master Prompt — Barkly Server Installer
+
+## Project Objective
+
+Build a complete, production-quality Windows application called **Barkly Server Installer**.
+
+The application will automate the installation, configuration, networking, updating, and launching of the Barkly Chem Lab dedicated Minecraft server.
+
+**IMPORTANT:** I have already developed a separate dedicated server modpack. Use that server pack as the installation source. Do NOT attempt to recreate the server pack by downloading the client modpack.
+
+The goal is to make hosting a Barkly Chem Lab server as simple as running one installer.
+
+Do not stop at generating a project outline. Inspect the repository, implement the application, execute tests, fix errors, and complete the entire pipeline.
+
+---
+
+## 1. Technology Stack
+
+Use the following technologies:
+
+- Python 3 for the primary application and orchestration.
+- PowerShell for Windows-specific installation and configuration.
+- Windows 10 and Windows 11 support.
+- JSON for persistent configuration.
+- Python logging for installation and server logs.
+- Playwright only when actual browser automation is necessary.
+- GitHub-compatible project structure and documentation.
+
+The application must detect whether the system is running Windows 10 or Windows 11.
+
+Detect:
+- Windows version and build.
+- System architecture.
+- Available RAM.
+- Available disk space.
+- Existing Python installation.
+- Existing Java installations.
+- Network interfaces and local IPv4 addresses.
+
+## 2. Python Bootstrapper
+
+Create a bootstrapper that:
+
+1. Checks whether Python is installed.
+2. Downloads an appropriate official Python installer if missing.
+3. Installs Python using unattended installation options.
+4. Verifies the installation.
+5. Creates a virtual environment.
+6. Installs the application's dependencies.
+7. Starts the main installer.
+
+Never assume Python or pip is already available.
+
+Use official Python distribution sources and verify downloaded installers.
+
+## 3. Dedicated Server Pack Download
+
+Download my existing Barkly Chem Lab dedicated server pack.
+
+The installer must:
+
+- Support a configurable download URL.
+- Download large files reliably.
+- Support resuming interrupted downloads where possible.
+- Verify file integrity using SHA-256 when a checksum is available.
+- Extract ZIP archives safely.
+- Detect the server pack's directory structure.
+- Preserve existing user data during subsequent updates.
+- Never silently overwrite an existing world.
+
+Do not substitute the client modpack for the dedicated server pack.
+
+Make the download source configurable rather than hardcoding an assumed URL.
+
+## 4. Minecraft Server Installation
+
+Build an automated installation pipeline.
+
+Requirements:
+
+- Detect the Minecraft version specified by the server pack.
+- Detect the required Forge version.
+- Install the appropriate compatible Java runtime if missing.
+- Verify Java compatibility.
+- Install the Forge server using the official installer and supported installation arguments.
+- Prepare the server directory.
+- Generate or configure server.properties.
+- Configure the server port to 25565.
+- Configure the world directory.
+- Handle EULA acceptance through an explicit user confirmation.
+- Verify that the server can successfully start.
+
+Do not blindly upgrade Minecraft or Forge independently of the modpack.
+
+## 5. World Download and Installation
+
+Download the existing Barkly Chem Lab world from:
+
+https://drive.google.com/file/d/1_UWIPOYV5e4Qs234MzF9XUUiIrI9_Ota/view?usp=drive_link
+
+Requirements:
+
+- Handle Google Drive confirmation pages and large-file downloads.
+- Verify that the downloaded file is a valid archive.
+- Extract the world safely.
+- Detect the actual world directory rather than assuming the archive's root structure.
+- Install it into the configured server directory.
+- Configure level-name appropriately.
+- Preserve existing worlds.
+- Create a backup before replacing or migrating any world.
+
+If the download cannot be completed, report the actual error instead of silently continuing.
+
+## 6. Network Configuration
+
+Automatically configure the server's networking.
+
+### Local IP detection
+
+Detect the active LAN network interface and determine the PC's private IPv4 address.
+
+Configure the server's network settings appropriately.
+
+Do not confuse the LAN IP with the public IP.
+
+### Windows Firewall
+
+Create an appropriate inbound firewall rule for:
+
+- TCP 25565.
+
+Only create the necessary rule and detect existing rules before adding duplicates.
+
+### UPnP
+
+Implement automatic router port mapping.
+
+Requirements:
+
+- Discover UPnP-capable routers.
+- Request TCP port 25565 mapping.
+- Map the external port to the PC's LAN IP.
+- Verify that the mapping succeeded.
+- Display the mapping status.
+- Handle routers without UPnP support gracefully.
+- Never report an open port simply because a mapping request succeeded.
+
+Do not expose unnecessary ports or enable DMZ.
+
+Clearly explain that UPnP requires a trusted local network and that manual router configuration may be necessary if unsupported.
+
+## 7. Namecheap Dynamic DNS
+
+Implement Namecheap Dynamic DNS integration.
+
+Requirements:
+
+- Ask the user for their Namecheap hostname.
+- Securely collect the DDNS password/token.
+- Never store credentials in plaintext configuration files or logs.
+- Retrieve the current public IPv4 address.
+- Update the hostname through Namecheap's official Dynamic DNS update endpoint.
+- Detect failed updates.
+- Verify the DNS record after updating.
+- Support automatic updates when the public IP changes.
+
+Allow configuration of the hostname and DDNS update interval.
+
+The installer must distinguish between:
+
+- Local LAN IP.
+- Public WAN IP.
+- Dynamic DNS hostname.
+
+Never confuse these values.
+
+## 8. Server Launcher and Monitoring
+
+Create a server management component.
+
+Features:
+
+- Start server.
+- Stop server gracefully.
+- Restart server.
+- Monitor server process.
+- Display live console output.
+- Capture crash information.
+- Store server logs.
+- Detect startup failures.
+- Display server uptime.
+- Display connection information.
+
+Generate appropriate JVM launch arguments based on available RAM.
+
+Do not allocate all system memory to Minecraft.
+
+Make the memory allocation configurable.
+
+## 9. Minecraft Version Monitoring and Updates
+
+Implement an update management system.
+
+The installer should monitor:
+
+- Minecraft releases.
+- Forge compatibility.
+- Barkly Chem Lab server pack releases.
+
+When a new Minecraft version becomes available:
+
+1. Detect the new release.
+2. Check whether the server pack supports it.
+3. Check Forge compatibility.
+4. Notify the user.
+5. Prepare an update plan.
+6. Back up the existing world and configuration.
+7. Download the compatible updated server pack.
+8. Preserve user configuration where compatible.
+9. Apply updates.
+10. Verify the installation.
+11. Allow rollback if something fails.
+
+IMPORTANT:
+
+Never automatically upgrade a production world just because a new Minecraft version exists.
+
+Only update when the actual modpack and its dependencies support the new version.
+
+## 10. User Interface
+
+Create a clean, accessible interface inspired by Barkly Labs.
+
+Visual identity:
+
+- Dark background.
+- Neon purple and pink accents.
+- Emo-inspired aesthetic.
+- Clear progress indicators.
+- Numbered installation stages.
+- Readable error messages.
+- Minimal unnecessary clutter.
+
+The interface should communicate:
+
+- Current installation stage.
+- Download progress.
+- Installation status.
+- Server status.
+- LAN connection address.
+- Public connection address.
+- DDNS status.
+- UPnP status.
+- Current Minecraft version.
+
+Provide a detailed installation log that can be opened independently.
+
+Keep accessibility and the PAW-HC philosophy in mind:
+
+**Technology should adapt to people.**
+
+## 11. Reliability and Security
+
+Implement:
+
+- Proper exception handling.
+- Download integrity checks.
+- Safe archive extraction.
+- Installation state persistence.
+- Recovery from interrupted installations.
+- Automatic backups.
+- Credential protection.
+- Clear error reporting.
+- No hardcoded credentials.
+- No unnecessary administrator privileges.
+- Explicit confirmation for destructive operations.
+
+Do not execute downloaded scripts without verification.
+
+Use least-privilege Windows operations wherever possible.
+
+## 12. Project Structure
+
+Create a maintainable project structure similar to:
+
+barkly-server-installer/
+    bootstrap/
+        bootstrap.ps1
+        bootstrap.py
+    installer/
+        main.py
+        system_detection.py
+        python_manager.py
+        java_manager.py
+        modpack_downloader.py
+        server_installer.py
+        world_manager.py
+        network_manager.py
+        upnp_manager.py
+        namecheap_ddns.py
+        version_manager.py
+        backup_manager.py
+        server_controller.py
+    interface/
+    config/
+        default.json
+    logs/
+    backups/
+    tests/
+    requirements.txt
+    README.md
+    LICENSE
+
+Adapt the structure if a better architecture is appropriate.
+
+## 13. Testing Requirements
+
+Create automated tests for:
+
+- Windows version detection.
+- Python detection.
+- Java detection.
+- Download handling.
+- Archive extraction.
+- World directory detection.
+- Server configuration.
+- IP detection.
+- UPnP error handling.
+- Namecheap DDNS responses.
+- Version compatibility.
+- Backup and rollback.
+- Server startup and shutdown.
+
+Mock external network and router operations during automated tests.
+
+Do not require an actual router or public Minecraft server to run the test suite.
+
+## 14. Development Instructions
+
+Work directly in the existing repository.
+
+First inspect all existing files and understand the project.
+
+Then:
+
+1. Create the implementation plan.
+2. Build the application architecture.
+3. Implement the bootstrapper.
+4. Implement the installation pipeline.
+5. Implement networking.
+6. Implement Namecheap DDNS.
+7. Implement server management.
+8. Implement update management.
+9. Implement the interface.
+10. Write documentation.
+11. Run the complete test suite.
+12. Fix all discovered errors.
+13. Verify that the installer can perform a complete installation using a test server pack.
+
+Do not claim functionality is complete unless it has actually been implemented and tested.
+
+Do not leave placeholder functions, TODO-only modules, fake success messages, or simulated installation results in the production pipeline.
+
+If an external dependency, download URL, API credential, or hardware requirement is missing, implement the surrounding functionality and clearly identify the missing input.
+
+## Final Deliverable
+
+Produce a working Barkly Server Installer for Windows 10 and Windows 11.
+
+The finished application should allow someone to:
+
+1. Run the installer.
+2. Have Python installed automatically if necessary.
+3. Download the Barkly Chem Lab dedicated server pack.
+4. Install the compatible Minecraft server.
+5. Download and install the Barkly world.
+6. Configure the server's LAN networking.
+7. Configure UPnP port forwarding.
+8. Configure Namecheap Dynamic DNS.
+9. Start the server.
+10. Manage updates and backups.
+
+The objective is a reliable, reusable server deployment tool, not a one-off installation script.
+
+**Barkly Labs — People are people, not numbers. Technology should adapt to people.**
+
+Now begin by inspecting the repository and implementing the project.
