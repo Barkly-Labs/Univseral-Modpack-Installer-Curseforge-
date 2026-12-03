@@ -1284,6 +1284,22 @@ side="BOTH"
         )
         self.assertTrue(failed["blocks_ready"])
 
+    def test_non_required_dependency_relations_do_not_count_as_unresolved_required(self):
+        report = {
+            "dependency_issues": [
+                {"relation": "embedded", "detail": "Handled by the selected archive."},
+                {"relation": "tool", "detail": "Tool relation is not auto-installed."},
+                {"relation": "required", "status": "unavailable", "detail": "Missing server library."},
+                {"relation": "required", "status": "resolved_by_forge_validation"},
+            ]
+        }
+
+        summary = _update_compatibility_report_summary(report)
+
+        self.assertEqual(summary["unresolved_required_dependencies"], 1)
+        self.assertEqual(summary["unresolved_dependency_groups"], {"unavailable": 1})
+        self.assertEqual(len(report["dependency_issues"]), 4)
+
     def test_reviewed_file_environment_records_are_pinned_to_exact_project_file_and_mod_id(self):
         records = (
             (581495, 5299671, "oculus", "CLIENT_ONLY"),

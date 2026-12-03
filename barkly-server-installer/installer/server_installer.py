@@ -201,7 +201,11 @@ def _update_compatibility_report_summary(report: dict) -> dict:
         incompatible_reason_groups[group] = incompatible_reason_groups.get(group, 0) + 1
     unresolved_dependency_groups = {}
     for issue in report.get("dependency_issues", []):
-        if not isinstance(issue, dict) or issue.get("status", "unresolved") == "resolved":
+        if (
+            not isinstance(issue, dict)
+            or str(issue.get("relation", "required")).casefold() != "required"
+            or issue.get("status", "unresolved") in {"resolved", "resolved_by_forge_validation"}
+        ):
             continue
         group = str(issue.get("status") or "unresolved")
         unresolved_dependency_groups[group] = unresolved_dependency_groups.get(group, 0) + 1
@@ -260,7 +264,8 @@ def _update_compatibility_report_summary(report: dict) -> dict:
             for edge in report.get("dependency_graph", {}).get("edges", [])
         ),
         "unresolved_required_dependencies": sum(
-            e.get("relation", "required") == "required" and e.get("status", "unresolved") != "resolved"
+            str(e.get("relation", "required")).casefold() == "required"
+            and e.get("status", "unresolved") not in {"resolved", "resolved_by_forge_validation"}
             for e in report.get("dependency_issues", [])
         ),
     }
@@ -4402,6 +4407,8 @@ def resolve_curseforge_mods(
                     "parent": parent_key,
                     "project_id": dependency_project_id,
                     "file_id": dependency_file_id,
+                    "relation": relation,
+                    "status": "not_installed_unless_in_manifest",
                     "detail": f"Dependency relation '{relation}' was not automatically installed.",
                 })
                 continue
