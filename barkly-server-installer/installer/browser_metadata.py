@@ -20,6 +20,41 @@ BROWSER_EVIDENCE_ENGINE_VERSION = "1.0.0"
 DEFAULT_TTL_SECONDS = 6 * 60 * 60
 
 
+class _LinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links: list[dict] = []
+        self._current: dict | None = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag.casefold() != "a":
+            return
+        attributes = {str(k).casefold(): str(v) for k, v in attrs if v is not None}
+        href = attributes.get("href", "")
+        match = re.search(r"/minecraft/mc-mods/[^/]+/files/(\d+)", href)
+        if not match:
+            return
+        self._current = {
+            "file_id": int(match.group(1)),
+            "url": href if href.startswith("http") else "https://www.curseforge.com" + href,
+            "text_parts": [],
+            "attributes": attributes,
+        }
+
+    def handle_data(self, data):
+        if self._current is not None:
+            value = re.sub(r"\s+", " ", data).strip()
+            if value:
+                self._current["text_parts"].append(value)
+
+    def handle_endtag(self, tag):
+        if tag.casefold() == "a" and self._current is not None:
+            record = dict(self._current)
+            record["text"] = " ".join(record.pop("text_parts", []))
+            self.links.append(record)
+            self._current = None
+
+
 class _VisibleTextParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -160,6 +195,8 @@ class BrowserMetadataCache:
             pass
 
     def get(self, url: str, scope: str) -> dict | None:
+        if scope not in {"exact_file", "project", "project_files"}:
+            return None
         key = f"{scope}|{url}"
         record = self._data["entries"].get(key)
         if not isinstance(record, dict):
@@ -178,7 +215,7 @@ class BrowserMetadataCache:
     def put(self, evidence: dict) -> dict:
         url = str(evidence.get("source_url") or evidence.get("compatibility_page_url") or "")
         scope = str(evidence.get("evidence_scope") or "")
-        if not url or scope not in {"exact_file", "project"}:
+        if not url or scope not in {"exact_file", "project", "project_files"}:
             raise ValueError("Browser evidence requires a source URL and evidence scope.")
         key = f"{scope}|{url}"
         previous = self._data["entries"].get(key)
@@ -254,6 +291,89 @@ def retrieve_page_evidence(
             raise TimeoutError(f"CurseForge browser metadata page timed out: {url}") from exc
         except PlaywrightError as exc:
             raise RuntimeError(f"CurseForge browser metadata retrieval failed: {exc}") from exc
+        finally:
+            context.close()
+            browser.close()
+
+
+def extract_project_file_listing(page_html: str, url: str, retrieved_at: str | None = None) -> dict:
+    """Extract visible CurseForge file links without trusting them as compatibility."""
+    content_hash = hashlib.sha256((page_html or "").encode("utf-8", "replace")).hexdigest()
+    parser = _LinkParser()
+    try:
+        parser.feed(html.unescape(page_html or ""))
+    except Exception:
+        pass
+    files = []
+    seen = set()
+    for link in parser.links:
+        file_id = int(link["file_id"])
+        if file_id in seen:
+            continue
+        seen.add(file_id)
+        text = str(link.get("text", "")).strip()
+        files.append({
+            "id": file_id,
+            "fileName": text or f"curseforge-file-{file_id}.jar",
+            "browser_file_url": link.get("url", ""),
+            "browser_discovered": True,
+        })
+    return {
+        "source_url": url,
+        "compatibility_page_url": url,
+        "retrieval_method": "playwright_browser",
+        "retrieved_at": retrieved_at or datetime.now(timezone.utc).isoformat(),
+        "evidence_scope": "project_files",
+        "page_content_sha256": content_hash,
+        "browser_evidence_engine_version": BROWSER_EVIDENCE_ENGINE_VERSION,
+        "lookup_status": "success",
+        "files": files,
+    }
+
+
+def retrieve_project_file_listing(
+    url: str,
+    *,
+    cache: BrowserMetadataCache | None = None,
+    timeout_ms: int = 30000,
+    force_refresh: bool = False,
+) -> dict:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != "www.curseforge.com":
+        raise ValueError("Browser file discovery only permits official HTTPS CurseForge pages.")
+    if not force_refresh and cache is not None:
+        cached = cache.get(url, "project_files")
+        if cached is not None:
+            cached["retrieval_method"] = "playwright_browser_cache"
+            cached["cache_hit"] = True
+            return cached
+    try:
+        from playwright.sync_api import Error as PlaywrightError
+        from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise RuntimeError("Playwright is not installed; browser file discovery is unavailable.") from exc
+    retrieved_at = datetime.now(timezone.utc).isoformat()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=False)
+        context = browser.new_context()
+        page = context.new_page()
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+            page.wait_for_timeout(750)
+            content = page.content()
+            visible = page.locator("body").inner_text(timeout=min(timeout_ms, 10000))
+            if _looks_like_access_challenge(visible):
+                raise PermissionError("CurseForge page presented an authentication/CAPTCHA/access challenge; no bypass was attempted.")
+            evidence = extract_project_file_listing(content, url, retrieved_at)
+            evidence["visible_text_sha256"] = hashlib.sha256((visible or "").encode("utf-8", "replace")).hexdigest()
+            if cache is not None:
+                evidence = cache.put(evidence)
+            return evidence
+        except PlaywrightTimeoutError as exc:
+            raise TimeoutError(f"CurseForge browser file listing timed out: {url}") from exc
+        except PlaywrightError as exc:
+            raise RuntimeError(f"CurseForge browser file discovery failed: {exc}") from exc
         finally:
             context.close()
             browser.close()

@@ -264,6 +264,159 @@ class CurseForgeInstallerTests(unittest.TestCase):
         self.assertIsNone(candidate)
         self.assertEqual(availability["file_count"], 1)
 
+    def test_seasonal_full_project_listing_records_no_target_version_candidate(self):
+        class SeasonalProjectSession(FakeSession):
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                if "/mods/1370540/files" not in url:
+                    raise AssertionError(url)
+                params = kwargs.get("params", {})
+                if "gameVersion" in params or "modLoaderType" in params:
+                    return FakeResponse({
+                        "data": [{
+                            "id": 7800837,
+                            "fileName": "Seasonal Integration-v1.5.0-Mc1.20 to 1.20.6.jar",
+                            "gameVersions": ["1.20.1", "Forge", "Fabric", "NeoForge"],
+                            "modLoaderType": 1,
+                        }],
+                        "pagination": {"totalCount": 1},
+                    })
+                files = [{
+                    "id": 7800837,
+                    "fileName": "Seasonal Integration-v1.5.0-Mc1.20 to 1.20.6.jar",
+                    "gameVersions": ["1.20.1", "Forge", "Fabric", "NeoForge"],
+                    "modLoaderType": 1,
+                }] + [
+                    {
+                        "id": 8914962 + i,
+                        "fileName": f"seasonal-integration-1.21.{i}.jar",
+                        "gameVersions": ["1.21.1", "Forge", "Server"],
+                    }
+                    for i in range(17)
+                ]
+                return FakeResponse({"data": files, "pagination": {"totalCount": len(files)}})
+
+        candidate, availability = _find_compatible_curseforge_file(
+            SeasonalProjectSession(None), 1370540, "key", "1.20.1", "forge-47.4.28",
+            excluded_file_ids={7800837}, allow_ambiguous_loader_metadata=True,
+        )
+        self.assertIsNone(candidate)
+        discovery = availability["discovery"]
+        self.assertEqual(discovery["candidate_summary"]["total_records"], 18)
+        self.assertEqual(discovery["candidate_summary"]["rejected_by_minecraft_version"], 17)
+        self.assertEqual(discovery["candidate_summary"]["excluded_records"], 1)
+        self.assertEqual(discovery["candidate_summary"]["accepted_for_archive_inspection"], 0)
+        self.assertIn("none other than the previously rejected file advertise Minecraft 1.20.1", availability["discovery_explanation"])
+        self.assertIn("No candidate remains", availability["discovery_explanation"])
+
+    def test_empty_filtered_api_results_trigger_complete_project_listing(self):
+        class EmptyFilteredSession(FakeSession):
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                if "/mods/1370540/files" in url:
+                    params = kwargs.get("params", {})
+                    if "gameVersion" in params or "modLoaderType" in params:
+                        return FakeResponse({"data": [], "pagination": {"totalCount": 0}})
+                    return FakeResponse({"data": [{
+                        "id": 7810001, "fileName": "seasonal-candidate.jar",
+                        "gameVersions": ["1.20.1"],
+                    }], "pagination": {"totalCount": 1}})
+                raise AssertionError(url)
+
+        candidate, availability = _find_compatible_curseforge_file(
+            EmptyFilteredSession(None), 1370540, "key", "1.20.1", "forge-47.4.28",
+            excluded_file_ids={7800837}, allow_ambiguous_loader_metadata=True,
+        )
+        self.assertEqual(candidate["id"], 7810001)
+        kinds = [query["kind"] for query in availability["discovery"]["api_queries"]]
+        self.assertEqual(kinds, ["filtered", "full_project"])
+
+    def test_short_api_page_does_not_truncate_listing_when_total_count_is_larger(self):
+        class ShortPageSession(FakeSession):
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                if "/mods/1370540/files" in url:
+                    index = int(kwargs.get("params", {}).get("index", 0))
+                    if index == 0:
+                        return FakeResponse({"data": [{
+                            "id": 7810002, "fileName": "first.jar",
+                            "gameVersions": ["1.20.1"],
+                        }], "pagination": {"totalCount": 2}})
+                    return FakeResponse({"data": [{
+                        "id": 7810003, "fileName": "second.jar",
+                        "gameVersions": ["1.20.1"],
+                    }], "pagination": {"totalCount": 2}})
+                raise AssertionError(url)
+
+        candidate, availability = _find_compatible_curseforge_file(
+            ShortPageSession(None), 1370540, "key", "1.20.1", "forge-47.4.28",
+            excluded_file_ids={7800837}, allow_ambiguous_loader_metadata=True,
+        )
+        self.assertIsNotNone(candidate)
+        self.assertEqual(availability["file_count"], 2)
+        self.assertTrue(availability["discovery"]["api_queries"][0]["complete"])
+        self.assertEqual(len(availability["discovery"]["api_queries"][0]["pages"]), 2)
+
+    def test_browser_project_file_listing_runs_when_api_only_returns_rejected_manifest_file(self):
+        class SeasonalOnlySession(FakeSession):
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                if "/mods/1370540/files" in url:
+                    return FakeResponse({"data": [{
+                        "id": 7800837,
+                        "fileName": "Seasonal Integration-v1.5.0-Mc1.20 to 1.20.6.jar",
+                        "gameVersions": ["1.20.1", "Forge", "Fabric", "NeoForge"],
+                        "modLoaderType": 1,
+                    }], "pagination": {"totalCount": 1}})
+                raise AssertionError(url)
+
+        browser_listing = {
+            "retrieval_method": "playwright_browser",
+            "retrieved_at": "2026-12-03T15:01:00+00:00",
+            "page_content_sha256": "seasonal",
+            "files": [{
+                "id": 7800837,
+                "fileName": "Seasonal Integration-v1.5.0-Mc1.20 to 1.20.6.jar",
+            }],
+        }
+        with patch("installer.server_installer.retrieve_project_file_listing", return_value=browser_listing):
+            candidate, availability = _find_compatible_curseforge_file(
+                SeasonalOnlySession(None), 1370540, "key", "1.20.1", "forge-47.4.28",
+                excluded_file_ids={7800837}, allow_ambiguous_loader_metadata=True,
+                browser_cache=Mock(), project_slug="seasonal-integration",
+            )
+        self.assertIsNone(candidate)
+        self.assertEqual(availability["discovery"]["browser_fallback"]["status"], "success")
+        self.assertEqual(availability["discovery"]["candidate_records"][0]["rejection_reason"], "previously_rejected_file_id")
+
+    def test_browser_project_file_listing_supplements_empty_api_results(self):
+        class EmptySession(FakeSession):
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                if "/mods/1370540/files" in url:
+                    return FakeResponse({"data": [], "pagination": {"totalCount": 0}})
+                raise AssertionError(url)
+
+        browser_listing = {
+            "retrieval_method": "playwright_browser",
+            "retrieved_at": "2026-12-03T15:00:00+00:00",
+            "page_content_sha256": "abc",
+            "files": [{
+                "id": 7810004,
+                "fileName": "seasonal-browser-candidate.jar",
+                "browser_discovered": True,
+            }],
+        }
+        with patch("installer.server_installer.retrieve_project_file_listing", return_value=browser_listing):
+            candidate, availability = _find_compatible_curseforge_file(
+                EmptySession(None), 1370540, "key", "1.20.1", "forge-47.4.28",
+                excluded_file_ids={7800837}, allow_ambiguous_loader_metadata=True,
+                browser_cache=Mock(), project_slug="seasonal-integration",
+            )
+        self.assertEqual(candidate["id"], 7810004)
+        self.assertEqual(availability["discovery"]["browser_fallback"]["status"], "success")
+        self.assertEqual(availability["discovery"]["candidate_records"][0]["file_id"], 7810004)
+
     def test_required_dependency_candidate_with_unknown_version_is_not_selected(self):
         class CandidateSession(FakeSession):
             def get(self, url, **kwargs):
@@ -363,6 +516,7 @@ version=\"4.8.5\"
                 "manifest.json": json.dumps(manifest()),
                 "modlist.html": "<html></html>",
                 "overrides/config/server.toml": "enabled=true",
+                "overrides/server.properties": "motd=Test server",
             })
 
             result = inspect_server_pack(archive)
@@ -392,6 +546,19 @@ version=\"4.8.5\"
             self.assertEqual(inspect_server_pack(archive).kind, "curseforge_modpack")
             validate_server_pack(archive)
 
+    def test_pack_name_containing_server_does_not_claim_server_export_markers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive = write_zip(Path(temp) / "named-server.zip", {
+                "manifest.json": json.dumps(manifest(name="Barkly Chem Lab server")),
+                "modlist.html": "<html></html>",
+                "overrides/options.txt": "client setting",
+            })
+
+            result = inspect_server_pack(archive)
+
+            self.assertEqual(result.kind, "curseforge_modpack")
+            self.assertIn("client-modpack source", " ".join(result.diagnostics))
+
     def test_identifies_unsupported_fabric_server_export(self):
         data = manifest()
         data["minecraft"]["modLoaders"] = [{"id": "fabric-0.15.0", "primary": True}]
@@ -399,6 +566,7 @@ version=\"4.8.5\"
             archive = write_zip(Path(temp) / "fabric.zip", {
                 "manifest.json": json.dumps(data),
                 "overrides/config/server.toml": "enabled=true",
+                "overrides/server.properties": "motd=Test server",
             })
             self.assertEqual(inspect_server_pack(archive).kind, "curseforge_server_export")
             validate_server_pack(archive)
@@ -906,13 +1074,17 @@ side="BOTH"
             (cache / "1173950-8204776.jar").write_bytes(guideme_jar)
             report = {}
             try:
-                installed = resolve_curseforge_mods(
-                    manifest(files=[{"projectID": 223794, "fileID": 9357405}]),
-                    root / "server" / "mods", "test-key",
-                    session=GuideMESession(None), download_manager=manager,
-                    filter_report=report, expected_minecraft_version="1.20.1",
-                    expected_loader_id="forge-47.4.28",
-                )
+                with patch(
+                    "installer.server_installer.retrieve_page_evidence",
+                    side_effect=RuntimeError("browser fallback unavailable in this unit test"),
+                ):
+                    installed = resolve_curseforge_mods(
+                        manifest(files=[{"projectID": 223794, "fileID": 9357405}]),
+                        root / "server" / "mods", "test-key",
+                        session=GuideMESession(None), download_manager=manager,
+                        filter_report=report, expected_minecraft_version="1.20.1",
+                        expected_loader_id="forge-47.4.28",
+                    )
             finally:
                 manager.close(wait=True)
 

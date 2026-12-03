@@ -37,7 +37,7 @@ from .download_manager import (
     validate_download,
 )
 from .mod_inspection import InspectionEvidenceCache, inspect_archive_supporting_evidence
-from .browser_metadata import BrowserMetadataCache, retrieve_page_evidence
+from .browser_metadata import BrowserMetadataCache, retrieve_page_evidence, retrieve_project_file_listing
 from .loader_support import (
     LoaderTarget, install_loader_server, parse_loader_id, target_from_manifest,
     inspect_loader_metadata, dependency_required_on_server, loader_archive_matches_target,
@@ -2054,9 +2054,10 @@ def inspect_server_pack(archive_path: Path) -> PackInspection:
                 )
 
             server_indicators = (
-                "server" in pack_name.casefold()
-                or any(name.lower() in {"server.properties", "eula.txt"} for name in file_names)
-                or any(name.lower().endswith(("/server.properties", "/eula.txt")) for name in file_names)
+                any(
+                    PurePosixPath(name).name.casefold() in {"server.properties", "eula.txt"}
+                    for name in file_names
+                )
             )
             if not minecraft_version or not loader_id:
                 return PackInspection(
@@ -3417,11 +3418,26 @@ def _list_curseforge_files(
     api_key: str,
     minecraft_version: str = "",
     loader_type: int | None = None,
+    *,
+    diagnostics: dict | None = None,
 ) -> list[dict]:
     page_size = 50
     index = 0
     files = []
     seen_pages = set()
+    pages = []
+    if diagnostics is not None:
+        diagnostics.update({
+            "request": {
+                "project_id": project_id,
+                "minecraft_version": minecraft_version,
+                "loader_type": loader_type,
+                "page_size": page_size,
+            },
+            "pages": pages,
+            "api_status": "not_started",
+            "complete": False,
+        })
     while True:
         params = {"pageSize": page_size, "index": index}
         if minecraft_version:
@@ -3434,7 +3450,16 @@ def _list_curseforge_files(
             params=params,
             timeout=30,
         )
+        page_record = {
+            "index": index,
+            "params": dict(params),
+            "http_status": response.status_code,
+        }
         if response.status_code in (401, 403):
+            page_record["error"] = "api_auth_or_access_denied"
+            pages.append(page_record)
+            if diagnostics is not None:
+                diagnostics["api_status"] = f"HTTP {response.status_code}"
             raise RuntimeError(
                 "CurseForge rejected the API key while resolving a required dependency."
             )
@@ -3442,10 +3467,24 @@ def _list_curseforge_files(
         payload = response.json()
         data = payload.get("data") if isinstance(payload, dict) else None
         if not isinstance(data, list):
+            page_record["error"] = "malformed_data"
+            pages.append(page_record)
             raise ValueError(
                 f"CurseForge returned malformed file metadata for dependency project {project_id}."
             )
+        pagination = payload.get("pagination", {}) if isinstance(payload, dict) else {}
+        raw_total = pagination.get("totalCount") if isinstance(pagination, dict) else None
+        try:
+            total = int(raw_total) if raw_total is not None else None
+        except (TypeError, ValueError):
+            total = None
+        page_record.update({"count": len(data), "total_count": total})
+        pages.append(page_record)
         if not data:
+            if diagnostics is not None:
+                diagnostics["api_status"] = "success"
+                diagnostics["complete"] = total is None or index >= total
+                diagnostics["termination"] = "empty_page"
             break
         page_key = tuple(
             str(item.get("id") or item.get("fileName") or item)
@@ -3453,6 +3492,9 @@ def _list_curseforge_files(
             if isinstance(item, dict)
         )
         if page_key and page_key in seen_pages:
+            if diagnostics is not None:
+                diagnostics["api_status"] = "success"
+                diagnostics["termination"] = "repeated_page"
             raise ValueError(
                 f"CurseForge repeated a file-list page for dependency project {project_id}."
             )
@@ -3460,16 +3502,29 @@ def _list_curseforge_files(
             seen_pages.add(page_key)
         files.extend(item for item in data if isinstance(item, dict))
         index += len(data)
-        pagination = payload.get("pagination", {}) if isinstance(payload, dict) else {}
-        raw_total = pagination.get("totalCount") if isinstance(pagination, dict) else None
-        try:
-            total = int(raw_total) if raw_total is not None else None
-        except (TypeError, ValueError):
-            total = None
+        # If CurseForge supplies a total, that total is authoritative for
+        # pagination. Do not stop merely because a page is short: filtered API
+        # endpoints can legally return short pages before the advertised total.
         if total is not None and total > 0 and index >= total:
+            if diagnostics is not None:
+                diagnostics["api_status"] = "success"
+                diagnostics["complete"] = True
+                diagnostics["termination"] = "total_count_reached"
             break
-        if len(data) < page_size:
+        if total is None and len(data) < page_size:
+            if diagnostics is not None:
+                diagnostics["api_status"] = "success"
+                diagnostics["complete"] = True
+                diagnostics["termination"] = "short_page_without_total"
             break
+        if total is not None and total <= 0:
+            if diagnostics is not None:
+                diagnostics["api_status"] = "success"
+                diagnostics["complete"] = True
+                diagnostics["termination"] = "zero_total"
+            break
+    if diagnostics is not None and diagnostics.get("api_status") == "not_started":
+        diagnostics["api_status"] = "success"
     return files
 
 
@@ -3575,80 +3630,219 @@ def _find_compatible_curseforge_file(
     required_version_ranges: list[str] | None = None,
     excluded_file_ids: set[int] | None = None,
     allow_ambiguous_loader_metadata: bool = False,
+    browser_cache: BrowserMetadataCache | None = None,
+    project_slug: str = "",
 ) -> tuple[dict | None, dict]:
     loader_type = _curseforge_loader_type(loader_id)
+    expected_loader = loader_id.split("-", 1)[0].casefold()
     excluded_file_ids = {int(value) for value in (excluded_file_ids or set()) if str(value).isdigit()}
-    filtered_files = _list_curseforge_files(
-        client,
-        project_id,
-        api_key,
-        minecraft_version,
-        loader_type,
-    )
-    compatible = [
-        item
-        for item in filtered_files
-        if int(item.get("id", -1)) not in excluded_file_ids
-        and _compatible_dependency_file(
-            item,
-            minecraft_version,
-            loader_type,
-        )
-    ]
-    if compatible:
-        ranges = [str(value).strip() for value in (required_version_ranges or []) if str(value).strip()]
-        if ranges:
-            matched = []
-            unknown_version = []
-            for item in compatible:
-                version = _curseforge_file_version(item, minecraft_version, "")
-                if version is None:
-                    unknown_version.append(item)
-                elif all(version_satisfies(version, constraint) is True for constraint in ranges):
-                    matched.append(item)
-            # A required version range cannot be proven by an unknown version.
-            # Exact CurseForge file metadata is applied later when the archive
-            # itself omits its version, so only verified matches belong here.
-            selection_pool = matched
-            if selection_pool:
-                preferred_id = _PREFERRED_REQUIRED_DEPENDENCY_FILES.get((
-                    project_id, minecraft_version, loader_id.split("-", 1)[0].casefold()
-                ))
-                preferred = next((item for item in selection_pool if item.get("id") == preferred_id), None)
-                candidate = preferred or _best_curseforge_file(selection_pool)
-                return candidate, _dependency_file_availability(filtered_files)
-            return None, _dependency_file_availability(filtered_files)
-        candidate = _best_curseforge_file(compatible)
-        return candidate, _dependency_file_availability(filtered_files)
+    discovery = {
+        "project_id": project_id,
+        "target_minecraft": minecraft_version,
+        "target_loader": expected_loader,
+        "excluded_file_ids": sorted(excluded_file_ids),
+        "api_queries": [],
+        "browser_fallback": {},
+        "candidate_records": [],
+        "pagination_complete": True,
+    }
 
-    all_files = _list_curseforge_files(client, project_id, api_key)
-    compatible = [
-        item
-        for item in all_files
-        if int(item.get("id", -1)) not in excluded_file_ids
-        and _compatible_dependency_file(
-            item,
-            minecraft_version,
-            loader_type,
-            require_explicit_compatibility=not allow_ambiguous_loader_metadata,
+    filtered_diag: dict = {}
+    api_lookup_errors: list[str] = []
+    try:
+        filtered_files = _list_curseforge_files(
+            client, project_id, api_key, minecraft_version, loader_type, diagnostics=filtered_diag
         )
-    ]
+        discovery["api_queries"].append({"kind": "filtered", **filtered_diag})
+    except Exception as exc:
+        api_lookup_errors.append(f"filtered: {exc}")
+        discovery["api_queries"].append({"kind": "filtered", **filtered_diag, "error": str(exc)})
+        filtered_files = []
+        discovery["pagination_complete"] = False
+
+    # Always inspect the complete project listing when the filtered query produced
+    # no usable replacement. CurseForge's loader filter is discovery metadata, not
+    # archive proof, and historical/multi-loader files are sometimes omitted by it.
+    all_diag: dict = {}
+    need_full_listing = not filtered_files or all(
+        int(item.get("id", -1)) in excluded_file_ids
+        for item in filtered_files if isinstance(item, dict)
+    )
+    all_files: list[dict] = []
+    if need_full_listing:
+        try:
+            all_files = _list_curseforge_files(
+                client, project_id, api_key, diagnostics=all_diag
+            )
+            discovery["api_queries"].append({"kind": "full_project", **all_diag})
+        except Exception as exc:
+            api_lookup_errors.append(f"full_project: {exc}")
+            discovery["api_queries"].append({"kind": "full_project", **all_diag, "error": str(exc)})
+            discovery["pagination_complete"] = False
+
+    source_files = all_files if all_files else filtered_files
+    seen_ids: set[int] = set()
+    unique_files = []
+    for item in source_files:
+        try:
+            item_id = int(item.get("id"))
+        except (TypeError, ValueError):
+            item_id = -1
+        if item_id in seen_ids:
+            continue
+        seen_ids.add(item_id)
+        unique_files.append(item)
+
+    # If API discovery is empty/incomplete, supplement it with the visible project
+    # file listing. Browser navigation is discovery only; every returned candidate
+    # still has to be downloaded and proven by archive inspection.
+    api_only_rejected = bool(unique_files) and all(
+        int(item.get("id", -1)) in excluded_file_ids
+        for item in unique_files if isinstance(item, dict)
+    )
+    if (not unique_files or api_only_rejected or not discovery.get("pagination_complete", True)) and project_slug and browser_cache is not None:
+        browser_url = f"https://www.curseforge.com/minecraft/mc-mods/{project_slug}/files/all"
+        try:
+            browser_listing = retrieve_project_file_listing(browser_url, cache=browser_cache)
+            discovery["browser_fallback"] = {
+                "status": "success",
+                "url": browser_url,
+                "retrieval_method": browser_listing.get("retrieval_method"),
+                "retrieved_at": browser_listing.get("retrieved_at"),
+                "page_content_sha256": browser_listing.get("page_content_sha256"),
+                "file_count": len(browser_listing.get("files", [])),
+            }
+            for item in browser_listing.get("files", []):
+                try:
+                    item_id = int(item.get("id"))
+                except (TypeError, ValueError):
+                    continue
+                if item_id not in seen_ids:
+                    unique_files.append(item)
+                    seen_ids.add(item_id)
+        except Exception as exc:
+            discovery["browser_fallback"] = {"status": "failed", "url": browser_url, "error": str(exc)}
+    elif not unique_files:
+        discovery["browser_fallback"] = {"status": "not_attempted", "reason": "no_verified_project_slug_or_browser_cache"}
+
     ranges = [str(value).strip() for value in (required_version_ranges or []) if str(value).strip()]
-    if ranges:
-        matched = []
-        unknown_version = []
-        for item in compatible:
+    candidates = []
+    for item in unique_files:
+        try:
+            item_id = int(item.get("id"))
+        except (TypeError, ValueError):
+            item_id = -1
+        record = {
+            "file_id": item_id,
+            "filename": item.get("fileName", ""),
+            "metadata_game_versions": item.get("gameVersions", []),
+            "metadata_loader_type": item.get("modLoaderType"),
+            "metadata_mod_version": item.get("modVersion", ""),
+            "excluded": item_id in excluded_file_ids,
+            "minecraft_filter": "pending",
+            "loader_filter": "pending",
+            "version_filter": "pending",
+            "archive_inspection": "pending",
+            "rejection_reason": "",
+        }
+        if item_id in excluded_file_ids:
+            record["rejection_reason"] = "previously_rejected_file_id"
+            discovery["candidate_records"].append(record)
+            continue
+        if Path(str(item.get("fileName", ""))).suffix.casefold() != ".jar":
+            record["minecraft_filter"] = "rejected"
+            record["rejection_reason"] = "not_a_jar"
+            discovery["candidate_records"].append(record)
+            continue
+        versions = item.get("gameVersions", [])
+        version_tags = versions if isinstance(versions, (list, tuple, set)) else ([versions] if versions else [])
+        normalized_versions = {str(v).strip() for v in version_tags}
+        advertised_minecraft_versions = set()
+        for tag in normalized_versions:
+            advertised_minecraft_versions.update(
+                re.findall(r"(?<!\d)(\d+\.\d+(?:\.\d+)?)(?!\d)", tag)
+            )
+        if advertised_minecraft_versions and minecraft_version not in advertised_minecraft_versions:
+            record["minecraft_filter"] = "rejected"
+            record["rejection_reason"] = f"metadata_does_not_list_minecraft_{minecraft_version}"
+            discovery["candidate_records"].append(record)
+            continue
+        record["minecraft_filter"] = "accepted" if advertised_minecraft_versions else "unknown"
+        metadata_loader_ok = _compatible_dependency_file(
+            item, minecraft_version, loader_type, require_explicit_compatibility=False
+        )
+        record["loader_filter"] = "accepted" if metadata_loader_ok else "rejected"
+        if not metadata_loader_ok and not allow_ambiguous_loader_metadata:
+            record["rejection_reason"] = "curseforge_metadata_loader_mismatch"
+            discovery["candidate_records"].append(record)
+            continue
+        if ranges:
             version = _curseforge_file_version(item, minecraft_version, "")
             if version is None:
-                unknown_version.append(item)
-            elif all(version_satisfies(version, constraint) is True for constraint in ranges):
-                matched.append(item)
-        compatible = matched
+                record["version_filter"] = "unknown"
+                record["rejection_reason"] = "required_version_range_cannot_be_proven"
+                discovery["candidate_records"].append(record)
+                continue
+            if not all(version_satisfies(version, constraint) is True for constraint in ranges):
+                record["version_filter"] = "rejected"
+                record["rejection_reason"] = f"required_version_range_not_satisfied:{','.join(ranges)}"
+                discovery["candidate_records"].append(record)
+                continue
+            record["version_filter"] = "accepted"
+        candidates.append(item)
+        record["candidate"] = True
+        discovery["candidate_records"].append(record)
+
+    availability = _dependency_file_availability(unique_files)
+    availability["discovery"] = discovery
+    if not candidates:
+        target_version_rejected = [
+            record for record in discovery["candidate_records"]
+            if record.get("minecraft_filter") == "rejected"
+            and record.get("rejection_reason", "").startswith("metadata_does_not_list_minecraft_")
+        ]
+        excluded_records = [
+            record for record in discovery["candidate_records"]
+            if record.get("excluded")
+        ]
+        accepted_for_inspection = [
+            record for record in discovery["candidate_records"]
+            if record.get("candidate") is True
+        ]
+        discovery["candidate_summary"] = {
+            "total_records": len(discovery["candidate_records"]),
+            "excluded_records": len(excluded_records),
+            "rejected_by_minecraft_version": len(target_version_rejected),
+            "accepted_for_archive_inspection": len(accepted_for_inspection),
+        }
+        if target_version_rejected and not accepted_for_inspection:
+            availability["discovery_explanation"] = (
+                f"CurseForge returned {len(discovery['candidate_records'])} project files, but none "
+                f"other than the previously rejected file advertise Minecraft {minecraft_version}. "
+                f"{len(target_version_rejected)} file(s) are for other Minecraft versions and "
+                f"{len(excluded_records)} file(s) were already rejected. No candidate remains that "
+                "can legitimately be downloaded and archive-inspected for this target."
+            )
+        elif excluded_records and not accepted_for_inspection:
+            availability["discovery_explanation"] = (
+                "CurseForge project-file discovery completed, but every discovered file was already "
+                "excluded by a prior archive-inspection rejection. No uninspected replacement remains."
+            )
+        else:
+            availability["discovery_explanation"] = (
+                "No replacement candidates remained after project-file discovery and metadata filtering. "
+                "No archive was accepted or rejected by inspection during this discovery pass."
+            )
+        browser_status = str(discovery.get("browser_fallback", {}).get("status", ""))
+        if api_lookup_errors and browser_status not in {"success"}:
+            raise ValueError("CurseForge file-list discovery failed: " + "; ".join(api_lookup_errors))
+        return None, availability
     preferred_id = _PREFERRED_REQUIRED_DEPENDENCY_FILES.get((
-        project_id, minecraft_version, loader_id.split("-", 1)[0].casefold()
+        project_id, minecraft_version, expected_loader
     ))
-    preferred = next((item for item in compatible if item.get("id") == preferred_id), None)
-    return preferred or _best_curseforge_file(compatible), _dependency_file_availability(all_files)
+    preferred = next((item for item in candidates if item.get("id") == preferred_id), None)
+    candidate = preferred or _best_curseforge_file(list(candidates))
+    return candidate, availability
 
 
 def _search_curseforge_projects(
@@ -5589,6 +5783,8 @@ def resolve_curseforge_mods(
                                 # candidate whose actual JAR metadata can prove Forge.
                                 # The archive inspection below remains authoritative.
                                 allow_ambiguous_loader_metadata=True,
+                                browser_cache=browser_metadata_cache,
+                                project_slug=str(metadata.get("slug") or (metadata.get("mod") or {}).get("slug") or (project_metadata_cache.get(project_id) or {}).get("slug") or ""),
                             )
                             if replacement:
                                 try:
@@ -5602,6 +5798,7 @@ def resolve_curseforge_mods(
                                 "file_id": file_id,
                                 "detail": f"Could not search for a loader-compatible replacement after archive mismatch: {exc}",
                             })
+                        replacement_discovery = _availability.get("discovery", {}) if isinstance(_availability, dict) else {}
                         filter_report.setdefault("candidate_replacements", []).append({
                             "project_id": project_id,
                             "rejected_file_id": file_id,
@@ -5609,6 +5806,11 @@ def resolve_curseforge_mods(
                             "candidate_file_ids": replacement_candidates,
                             "reason": target_incompatibility,
                             "status": "discovery_attempted",
+                            "api_queries": replacement_discovery.get("api_queries", []),
+                            "pagination_complete": replacement_discovery.get("pagination_complete"),
+                            "browser_fallback": replacement_discovery.get("browser_fallback", {}),
+                            "candidate_records": replacement_discovery.get("candidate_records", []),
+                            "zero_candidate_explanation": _availability.get("discovery_explanation", "") if isinstance(_availability, dict) else "",
                         })
                         replacement_id = None
                         try:
