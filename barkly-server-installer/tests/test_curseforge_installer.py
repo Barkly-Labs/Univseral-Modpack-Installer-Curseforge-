@@ -190,6 +190,80 @@ class CurseForgeInstallerTests(unittest.TestCase):
         reason = _archive_target_incompatibility(details, "1.20.1", "forge-47.4.28")
         self.assertIn("loader mismatch", reason.casefold())
 
+    def test_manifest_replacement_discovery_allows_ambiguous_loader_metadata_for_archive_inspection(self):
+        class ReplacementSession(FakeSession):
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                if "/mods/1370540/files" in url:
+                    params = kwargs.get("params", {})
+                    if params.get("modLoaderType") == 1:
+                        # The manifest-selected Seasonal file is the only file
+                        # returned by the loader-filtered query, and it is already
+                        # rejected by archive inspection. A replacement search must
+                        # broaden to the project's complete file list rather than
+                        # requiring CurseForge to explicitly label the next file.
+                        return FakeResponse({"data": [
+                            {
+                                "id": 7800837,
+                                "fileName": "Seasonal Integration-v1.5.0-Mc1.20 to 1.20.6.jar",
+                                "gameVersions": ["1.20.1", "Forge", "Fabric", "NeoForge"],
+                                "modLoaderType": 1,
+                            },
+                        ], "pagination": {"totalCount": 1}})
+                    return FakeResponse({"data": [
+                        {
+                            "id": 7800837,
+                            "fileName": "Seasonal Integration-v1.5.0-Mc1.20 to 1.20.6.jar",
+                            "gameVersions": ["1.20.1", "Forge", "Fabric", "NeoForge"],
+                            "modLoaderType": 1,
+                        },
+                        {
+                            "id": 7810000,
+                            "fileName": "seasonal-integration-future.jar",
+                            "gameVersions": ["1.20.1"],
+                        },
+                    ], "pagination": {"totalCount": 2}})
+                raise AssertionError(url)
+
+        candidate, _availability = _find_compatible_curseforge_file(
+            ReplacementSession(None),
+            1370540,
+            "key",
+            "1.20.1",
+            "forge-47.4.28",
+            excluded_file_ids={7800837},
+            allow_ambiguous_loader_metadata=True,
+        )
+        self.assertIsNotNone(candidate)
+        self.assertEqual(candidate["id"], 7810000)
+
+    def test_manifest_replacement_discovery_keeps_seasonal_blocked_when_no_alternate_file_exists(self):
+        class SeasonalOnlySession(FakeSession):
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                if "/mods/1370540/files" in url:
+                    return FakeResponse({"data": [
+                        {
+                            "id": 7800837,
+                            "fileName": "Seasonal Integration-v1.5.0-Mc1.20 to 1.20.6.jar",
+                            "gameVersions": ["1.20.1", "Forge", "Fabric", "NeoForge"],
+                            "modLoaderType": 1,
+                        },
+                    ], "pagination": {"totalCount": 1}})
+                raise AssertionError(url)
+
+        candidate, availability = _find_compatible_curseforge_file(
+            SeasonalOnlySession(None),
+            1370540,
+            "key",
+            "1.20.1",
+            "forge-47.4.28",
+            excluded_file_ids={7800837},
+            allow_ambiguous_loader_metadata=True,
+        )
+        self.assertIsNone(candidate)
+        self.assertEqual(availability["file_count"], 1)
+
     def test_required_dependency_candidate_with_unknown_version_is_not_selected(self):
         class CandidateSession(FakeSession):
             def get(self, url, **kwargs):

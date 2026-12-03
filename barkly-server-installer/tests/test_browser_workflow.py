@@ -486,3 +486,117 @@ class BrowserWorkflowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class BrowserMetadataFallbackTests(unittest.TestCase):
+    def test_api_403_followed_by_successful_exact_file_browser_extraction(self):
+        from installer.browser_metadata import extract_page_evidence
+        from installer.server_installer import _curseforge_file_page_environment
+
+        html = '''<html><body><div>Environment: Client &amp; Server</div><div>Game Version: 1.20.1</div></body></html>'''
+        expected = extract_page_evidence(
+            html,
+            "https://www.curseforge.com/minecraft/mc-mods/example/files/123",
+            "exact_file",
+        )
+
+        response = Mock(status_code=403, text="Forbidden", content=b"Forbidden")
+        client = Mock()
+        client.get.return_value = response
+        with patch("installer.server_installer.retrieve_page_evidence", return_value=expected) as browser:
+            result = _curseforge_file_page_environment(client, 99, 123, "example")
+
+        browser.assert_called_once_with(
+            "https://www.curseforge.com/minecraft/mc-mods/example/files/123",
+            "exact_file",
+            cache=None,
+        )
+        self.assertEqual(result["environment"], "client & server")
+        self.assertEqual(result["evidence_scope"], "exact_file")
+        self.assertEqual(result["retrieval_method"], "playwright_browser")
+        self.assertEqual(result["supported_minecraft_versions"], ["1.20.1"])
+
+    def test_api_403_followed_by_project_page_environment_fallback(self):
+        from installer.server_installer import _curseforge_project_page_environment
+        response = Mock(status_code=403, text="Forbidden", content=b"Forbidden")
+        client = Mock()
+        client.get.return_value = response
+        expected = {
+            "source_url": "https://www.curseforge.com/minecraft/mc-mods/example",
+            "compatibility_page_url": "https://www.curseforge.com/minecraft/mc-mods/example",
+            "retrieval_method": "playwright_browser",
+            "evidence_scope": "project",
+            "environment": "client & server",
+            "lookup_status": "success",
+        }
+        with patch("installer.server_installer.retrieve_page_evidence", return_value=expected) as browser:
+            result = _curseforge_project_page_environment(client, 99, "example")
+
+        browser.assert_called_once_with(
+            "https://www.curseforge.com/minecraft/mc-mods/example",
+            "project",
+            cache=None,
+        )
+        self.assertEqual(result["environment"], "client & server")
+        self.assertEqual(result["evidence_scope"], "project")
+
+    def test_both_browser_attempts_failing_does_not_create_compatibility(self):
+        from installer.server_installer import _curseforge_file_page_environment, _curseforge_project_page_environment
+        response = Mock(status_code=403, text="Forbidden", content=b"Forbidden")
+        client = Mock()
+        client.get.return_value = response
+        with patch(
+            "installer.server_installer.retrieve_page_evidence",
+            side_effect=RuntimeError("browser unavailable"),
+        ):
+            with self.assertRaises(RuntimeError):
+                _curseforge_file_page_environment(client, 99, 123, "example")
+            with self.assertRaises(RuntimeError):
+                _curseforge_project_page_environment(client, 99, "example")
+
+    def test_browser_page_loading_without_environment_remains_unknown(self):
+        from installer.browser_metadata import extract_page_evidence
+        from installer.server_installer import _classify_curseforge_metadata
+        evidence = extract_page_evidence(
+            "<html><body><div>Game Version: 1.20.1</div><p>Welcome to the project.</p></body></html>",
+            "https://www.curseforge.com/minecraft/mc-mods/example/files/123",
+            "exact_file",
+        )
+        classification, reason = _classify_curseforge_metadata(evidence)
+        self.assertEqual(evidence["lookup_status"], "loaded_without_environment")
+        self.assertEqual(evidence["environment"], "Not Set")
+        self.assertEqual(classification, "UNKNOWN")
+        self.assertIn("does not establish server compatibility", reason)
+
+    def test_conflicting_exact_file_and_project_evidence_prefers_exact_file(self):
+        from installer.server_installer import _classify_curseforge_metadata, _merge_compatibility_signals
+        exact = {"environment": "client & server", "evidence_scope": "exact_file"}
+        project = {"environment": "client", "evidence_scope": "project"}
+        exact_classification, _ = _classify_curseforge_metadata(exact)
+        project_classification, _ = _classify_curseforge_metadata(project)
+        merged, reason = _merge_compatibility_signals(exact_classification, "exact-file evidence", {
+            "classification": "BOTH_SIDES",
+            "reason": "independently inspected archive supports both sides",
+        })
+        self.assertEqual(exact_classification, "BOTH_SIDES")
+        self.assertEqual(project_classification, "CLIENT_ONLY")
+        self.assertEqual(merged, "BOTH_SIDES")
+        self.assertIn("exact-file", reason)
+
+    def test_browser_evidence_cache_replaces_changed_page_content(self):
+        from installer.browser_metadata import BrowserMetadataCache, extract_page_evidence
+        with tempfile.TemporaryDirectory() as temp:
+            cache = BrowserMetadataCache(Path(temp) / "browser.json", ttl_seconds=3600)
+            url = "https://www.curseforge.com/minecraft/mc-mods/example/files/123"
+            first = extract_page_evidence(
+                "<html><body>Environment: Client</body></html>", url, "exact_file"
+            )
+            second = extract_page_evidence(
+                "<html><body>Environment: Client &amp; Server</body></html>", url, "exact_file"
+            )
+            cache.put(first)
+            replaced = cache.put(second)
+            self.assertEqual(replaced["environment"], "client & server")
+            self.assertEqual(replaced["cache_invalidated_reason"], "browser_page_content_changed")
+            self.assertEqual(replaced["cache_replaced_previous_hash"], first["page_content_sha256"])
+            cached = cache.get(url, "exact_file")
+            self.assertEqual(cached["environment"], "client & server")

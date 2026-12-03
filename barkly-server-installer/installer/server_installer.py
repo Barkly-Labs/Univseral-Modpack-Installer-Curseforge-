@@ -37,6 +37,7 @@ from .download_manager import (
     validate_download,
 )
 from .mod_inspection import InspectionEvidenceCache, inspect_archive_supporting_evidence
+from .browser_metadata import BrowserMetadataCache, retrieve_page_evidence
 from .loader_support import (
     LoaderTarget, install_loader_server, parse_loader_id, target_from_manifest,
     inspect_loader_metadata, dependency_required_on_server, loader_archive_matches_target,
@@ -449,7 +450,9 @@ def _curseforge_page_environment(page_html: str) -> str:
     return ""
 
 
-def _curseforge_file_page_environment(client, project_id: int, file_id: int, slug: str) -> dict:
+def _curseforge_file_page_environment(
+    client, project_id: int, file_id: int, slug: str, browser_cache: BrowserMetadataCache | None = None
+) -> dict:
     """Fetch environment metadata from the exact official CurseForge file page."""
     normalized_slug = str(slug or "").strip().casefold()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,127}", normalized_slug):
@@ -462,6 +465,16 @@ def _curseforge_file_page_environment(client, project_id: int, file_id: int, slu
     )
     if getattr(response, "status_code", 200) == 404:
         return {}
+    if getattr(response, "status_code", 200) == 403:
+        # HTTP 403 is an access-path failure, not a compatibility verdict.
+        # Fall back to a normal visible browser session without bypassing any
+        # authentication/CAPTCHA/access-control challenge. Preserve the 403
+        # context if the browser path is unavailable so the report explains the
+        # actual failure rather than silently turning it into incompatibility.
+        try:
+            return retrieve_page_evidence(url, "exact_file", cache=browser_cache)
+        except Exception as exc:
+            raise RuntimeError(f"HTTP 403 for exact CurseForge file page; browser fallback failed: {exc}") from exc
     response.raise_for_status()
     page_html = getattr(response, "text", "")
     if not page_html:
@@ -476,7 +489,9 @@ def _curseforge_file_page_environment(client, project_id: int, file_id: int, slu
     }
 
 
-def _curseforge_project_page_environment(client, project_id: int, slug: str) -> dict:
+def _curseforge_project_page_environment(
+    client, project_id: int, slug: str, browser_cache: BrowserMetadataCache | None = None
+) -> dict:
     """Fetch the project's explicit Environment field as lower-priority evidence.
 
     This is used only when the exact file page explicitly says Not Set. An
@@ -494,6 +509,8 @@ def _curseforge_project_page_environment(client, project_id: int, slug: str) -> 
     )
     if getattr(response, "status_code", 200) == 404:
         return {}
+    if getattr(response, "status_code", 200) == 403:
+        return retrieve_page_evidence(url, "project", cache=browser_cache)
     response.raise_for_status()
     page_html = getattr(response, "text", "")
     if not page_html:
@@ -3201,13 +3218,34 @@ def _verified_curseforge_page_url(
     )
 
 
-def _curseforge_project_metadata(client, project_id: int, api_key: str) -> dict:
+def _curseforge_project_metadata(
+    client, project_id: int, api_key: str, slug: str = "", browser_cache: BrowserMetadataCache | None = None
+) -> dict:
     response = client.get(
         f"{CURSEFORGE_API}/mods/{project_id}",
         headers={"x-api-key": api_key},
         timeout=30,
     )
-    if response.status_code in (401, 403):
+    if response.status_code == 403:
+        if slug:
+            try:
+                evidence = retrieve_page_evidence(
+                    f"https://www.curseforge.com/minecraft/mc-mods/{slug}",
+                    "project",
+                    cache=browser_cache,
+                )
+                return {"slug": slug, **evidence}
+            except Exception as exc:
+                raise RuntimeError(
+                    f"CurseForge API returned HTTP 403; browser project-page fallback failed: {exc}"
+                ) from exc
+        # A 403 is not a compatibility decision. Without a verified slug there
+        # is no safe project URL to open, so preserve the historical API error
+        # and leave compatibility UNKNOWN.
+        raise RuntimeError(
+            "CurseForge rejected the API key while looking up project compatibility metadata."
+        )
+    if response.status_code == 401:
         raise RuntimeError(
             "CurseForge rejected the API key while looking up project compatibility metadata."
         )
@@ -3536,6 +3574,7 @@ def _find_compatible_curseforge_file(
     loader_id: str,
     required_version_ranges: list[str] | None = None,
     excluded_file_ids: set[int] | None = None,
+    allow_ambiguous_loader_metadata: bool = False,
 ) -> tuple[dict | None, dict]:
     loader_type = _curseforge_loader_type(loader_id)
     excluded_file_ids = {int(value) for value in (excluded_file_ids or set()) if str(value).isdigit()}
@@ -3591,7 +3630,7 @@ def _find_compatible_curseforge_file(
             item,
             minecraft_version,
             loader_type,
-            require_explicit_compatibility=True,
+            require_explicit_compatibility=not allow_ambiguous_loader_metadata,
         )
     ]
     ranges = [str(value).strip() for value in (required_version_ranges or []) if str(value).strip()]
@@ -3831,6 +3870,9 @@ def resolve_curseforge_mods(
     )
     inspection_cache = InspectionEvidenceCache(
         inspection_cache_root / "inspection-evidence.json"
+    )
+    browser_metadata_cache = BrowserMetadataCache(
+        inspection_cache_root / "curseforge-browser-evidence.json"
     )
     filter_report["inspection_cache"]["path"] = str(
         inspection_cache_root / "inspection-evidence.json"
@@ -4753,6 +4795,7 @@ def resolve_curseforge_mods(
             page_url = ""
             metadata = file_metadata_cache.pop(identity, {})
             api_error = ""
+            browser_file_page_metadata = {}
             if not metadata:
                 try:
                     response = client.get(
@@ -4760,7 +4803,41 @@ def resolve_curseforge_mods(
                         headers={"x-api-key": api_key},
                         timeout=30,
                     )
-                    if response.status_code in (401, 403):
+                    if response.status_code == 403:
+                        # A file-metadata API 403 is not a compatibility verdict.
+                        # If the exact file page is already verified, use a normal
+                        # visible browser session to recover only compatibility
+                        # evidence. The API file metadata itself remains unknown.
+                        slug = str(
+                            (project_metadata_cache.get(project_id) or {}).get("slug")
+                            or ""
+                        )
+                        try:
+                            exact_page_url = curseforge_file_page_url(
+                                project_id,
+                                file_id,
+                                verified_file_pages,
+                                verified_slug=slug or None,
+                            )
+                        except ValueError:
+                            exact_page_url = ""
+                        if exact_page_url:
+                            try:
+                                browser_file_page_metadata = retrieve_page_evidence(
+                                    exact_page_url,
+                                    "exact_file",
+                                    cache=browser_metadata_cache,
+                                )
+                            except Exception as browser_exc:
+                                raise RuntimeError(
+                                    "CurseForge rejected the API key. Check that the key is valid and permitted "
+                                    f"to access mod files. Exact-file browser fallback also failed: {browser_exc}"
+                                ) from browser_exc
+                        else:
+                            raise RuntimeError(
+                                "CurseForge rejected the API key. Check that the key is valid and permitted to access mod files."
+                            )
+                    elif response.status_code == 401:
                         raise RuntimeError(
                             "CurseForge rejected the API key. Check that the key is valid and permitted to access mod files."
                         )
@@ -4820,7 +4897,7 @@ def resolve_curseforge_mods(
             )
             if dependency_of and node.get("name", "").startswith("project "):
                 node["name"] = str(metadata.get("displayName") or raw_filename)
-            classification_metadata = metadata
+            classification_metadata = {**browser_file_page_metadata, **metadata} if browser_file_page_metadata else metadata
             asset_kind = _curseforge_asset_kind(classification_metadata)
             metadata_classification, metadata_reason = _classify_curseforge_metadata(
                 classification_metadata
@@ -4829,7 +4906,11 @@ def resolve_curseforge_mods(
                 if project_id not in project_metadata_cache:
                     try:
                         project_metadata_cache[project_id] = _curseforge_project_metadata(
-                            client, project_id, api_key
+                            client,
+                            project_id,
+                            api_key,
+                            slug=str(metadata.get("slug") or (metadata.get("mod") or {}).get("slug") or ""),
+                            browser_cache=browser_metadata_cache,
                         )
                     except (requests.RequestException, ValueError, KeyError) as exc:
                         project_metadata_cache[project_id] = {}
@@ -5279,7 +5360,7 @@ def resolve_curseforge_mods(
                             try:
                                 if slug:
                                     file_page_metadata_cache[page_key] = _curseforge_file_page_environment(
-                                        client, project_id, file_id, slug
+                                        client, project_id, file_id, slug, browser_metadata_cache
                                     )
                                 else:
                                     file_page_metadata_cache[page_key] = {}
@@ -5364,7 +5445,7 @@ def resolve_curseforge_mods(
                                 try:
                                     project_page_metadata_cache[project_id] = (
                                         _curseforge_project_page_environment(
-                                            client, project_id, project_slug
+                                            client, project_id, project_slug, browser_metadata_cache
                                         ) if project_slug else {}
                                     )
                                 except (requests.RequestException, OSError, ValueError, UnicodeError) as exc:
@@ -5497,11 +5578,23 @@ def resolve_curseforge_mods(
                     if dependency_of is None and "loader mismatch" in target_incompatibility.casefold():
                         rejected_ids = {int(value) for value in item.get("_rejected_file_ids", []) if str(value).isdigit()}
                         rejected_ids.add(file_id)
+                        replacement_candidates: list[int] = []
                         try:
                             replacement, _availability = _find_compatible_curseforge_file(
                                 client, project_id, api_key, minecraft_version, loader_id,
                                 excluded_file_ids=rejected_ids,
+                                # CurseForge metadata can be stale, incomplete, or
+                                # multi-loader. For a manifest-selected archive
+                                # mismatch, discovery must be broad enough to find a
+                                # candidate whose actual JAR metadata can prove Forge.
+                                # The archive inspection below remains authoritative.
+                                allow_ambiguous_loader_metadata=True,
                             )
+                            if replacement:
+                                try:
+                                    replacement_candidates.append(int(replacement.get("id")))
+                                except (TypeError, ValueError):
+                                    pass
                         except (requests.RequestException, ValueError, KeyError) as exc:
                             replacement = None
                             filter_report.setdefault("metadata_warnings", []).append({
@@ -5509,6 +5602,14 @@ def resolve_curseforge_mods(
                                 "file_id": file_id,
                                 "detail": f"Could not search for a loader-compatible replacement after archive mismatch: {exc}",
                             })
+                        filter_report.setdefault("candidate_replacements", []).append({
+                            "project_id": project_id,
+                            "rejected_file_id": file_id,
+                            "replacement_file_id": None,
+                            "candidate_file_ids": replacement_candidates,
+                            "reason": target_incompatibility,
+                            "status": "discovery_attempted",
+                        })
                         replacement_id = None
                         try:
                             replacement_id = int(replacement.get("id")) if replacement else None
@@ -5532,6 +5633,7 @@ def resolve_curseforge_mods(
                                 "rejected_file_id": file_id,
                                 "replacement_file_id": replacement_id,
                                 "reason": target_incompatibility,
+                                "status": "queued_for_archive_inspection",
                             })
                             node["status"] = "replaced_incompatible_archive"
                             statuses[status_key] = "replaced_incompatible_archive"
