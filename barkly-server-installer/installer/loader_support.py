@@ -111,11 +111,13 @@ def inspect_loader_metadata(archive: Path | bytes) -> dict:
             "loader": "unknown", "loader_version_requirement": "", "mod_ids": [], "mod_versions": {},
             "mod_names": [], "minecraft_version_requirement": "", "metadata_files": [],
             "declared_dependencies": [], "dependency_side_declarations": [], "entrypoints": [],
-            "archive_sha256": archive_sha256,
+            "archive_sha256": archive_sha256, "archive_loaders": [],
         }
         fabric_name = names.get("fabric.mod.json")
         quilt_name = names.get("quilt.mod.json")
-        if fabric_name or quilt_name:
+        forge_name = names.get("meta-inf/mods.toml")
+        neo_name = names.get("meta-inf/neoforge.mods.toml")
+        if (fabric_name or quilt_name) and not (forge_name or neo_name):
             actual = fabric_name or quilt_name
             data = json.loads(zf.read(actual).decode("utf-8-sig"))
             if not isinstance(data, dict):
@@ -126,7 +128,7 @@ def inspect_loader_metadata(archive: Path | bytes) -> dict:
                 payload = {}
             mod_id = str(payload.get("id", data.get("id", ""))).strip().casefold()
             version = str(payload.get("version", data.get("version", ""))).strip()
-            result.update({"loader": loader, "metadata_files": [actual]})
+            result.update({"loader": loader, "metadata_files": [actual], "archive_loaders": [loader]})
             if mod_id:
                 result["mod_ids"].append(mod_id)
                 result["mod_versions"][mod_id] = version
@@ -142,13 +144,19 @@ def inspect_loader_metadata(archive: Path | bytes) -> dict:
                 result["entrypoints"].append({"source": actual, "kind": "entrypoints", "value": payload["entrypoints"]})
             return result
 
-        forge_name = names.get("meta-inf/mods.toml")
-        neo_name = names.get("meta-inf/neoforge.mods.toml")
         if forge_name or neo_name:
             actual = forge_name or neo_name
             data = tomllib.loads(zf.read(actual).decode("utf-8-sig"))
             loader = "forge" if forge_name else "neoforge"
+            archive_loaders = [loader]
+            if forge_name and neo_name:
+                archive_loaders.append("neoforge" if loader == "forge" else "forge")
+            if fabric_name:
+                archive_loaders.append("fabric")
+            if quilt_name:
+                archive_loaders.append("quilt")
             result.update({"loader": loader, "metadata_files": [actual],
+                           "archive_loaders": archive_loaders,
                            "loader_version_requirement": str(data.get("loaderVersion", ""))})
             mods = data.get("mods", [])
             dependencies = data.get("dependencies", {})
@@ -194,7 +202,8 @@ def dependency_required_on_server(dependency: dict) -> bool:
 
 def loader_archive_matches_target(details: dict, target: LoaderTarget) -> tuple[bool, str]:
     loader = str(details.get("loader", "unknown")).casefold()
-    if loader not in {target.family, "unknown"}:
+    archive_loaders = {str(item).casefold() for item in details.get("archive_loaders", [])}
+    if (archive_loaders and target.family not in archive_loaders) or (not archive_loaders and loader not in {target.family, "unknown"}):
         return False, f"Mod loader mismatch: archive declares {loader}, target is {target.family}."
     requirement = str(details.get("minecraft_version_requirement", "")).strip()
     if requirement:

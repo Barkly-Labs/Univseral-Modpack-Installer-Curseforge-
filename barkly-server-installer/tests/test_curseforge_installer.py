@@ -190,6 +190,17 @@ class CurseForgeInstallerTests(unittest.TestCase):
         reason = _archive_target_incompatibility(details, "1.20.1", "forge-47.4.28")
         self.assertIn("loader mismatch", reason.casefold())
 
+    def test_mixed_loader_archive_uses_physical_forge_metadata_for_forge_target(self):
+        archive = zip_bytes({
+            "META-INF/mods.toml": 'modLoader="lowcodefml"\nloaderVersion="[40,)"\n[[mods]]\nmodId="seasonal_integration"\nversion="1.5.0"\n',
+            "META-INF/neoforge.mods.toml": 'modLoader="javafml"\nloaderVersion="[1,)"\n[[mods]]\nmodId="seasonal_integration"\nversion="1.5.0"\n',
+            "fabric.mod.json": json.dumps({"id": "seasonal_integration", "version": "1.5.0", "depends": {"minecraft": ">=1.20"}}),
+        })
+        details = _inspect_mod_archive(archive)
+        self.assertEqual(details["loader"], "forge")
+        self.assertEqual(set(details["archive_loaders"]), {"forge", "neoforge", "fabric"})
+        self.assertEqual(_archive_target_incompatibility(details, "1.20.1", "forge-47.4.28"), "")
+
     def test_manifest_replacement_discovery_allows_ambiguous_loader_metadata_for_archive_inspection(self):
         class ReplacementSession(FakeSession):
             def get(self, url, **kwargs):

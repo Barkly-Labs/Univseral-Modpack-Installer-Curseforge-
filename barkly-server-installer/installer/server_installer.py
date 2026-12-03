@@ -1242,6 +1242,9 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
         # existing Forge-specific inspector remains responsible for richer
         # legacy/Jar-in-Jar evidence, so this does not replace it.
         generic_details = inspect_loader_metadata(path)
+        result["archive_loaders"] = generic_details.get("archive_loaders", [])
+        if {"forge", "neoforge"} & set(generic_details.get("archive_loaders", [])):
+            result["loader_version_requirement"] = generic_details.get("loader_version_requirement", "")
         if generic_details.get("loader") in {"fabric", "quilt"}:
             result.update({k: v for k, v in generic_details.items() if k in {
                 "classification", "reason", "loader", "loader_version_requirement",
@@ -1539,6 +1542,11 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
     except (OSError, zipfile.BadZipFile, EOFError, UnicodeDecodeError, json.JSONDecodeError, ValueError, tomllib.TOMLDecodeError) as exc:
         result["reason"] = f"Mod metadata could not be parsed: {exc}"
         result["evidence"].append({"source": "archive", "detail": result["reason"]})
+    archive_loaders = set(result.get("archive_loaders", []))
+    if "forge" in archive_loaders:
+        result["loader"] = "forge"
+    elif "neoforge" in archive_loaders:
+        result["loader"] = "neoforge"
     return result
 
 
@@ -1705,11 +1713,11 @@ def _archive_target_incompatibility(
 ) -> str:
     target_loader = str(expected_loader_id).split("-", 1)[0].casefold()
     detected_loader = str(details.get("loader", "unknown")).casefold()
-    reviewed_loaders = {str(item).casefold() for item in details.get("supported_loaders", [])}
-    # The archive's own loader metadata is authoritative. A CurseForge file
-    # can advertise multiple loaders at the project/file level, but that must
-    # never override a concrete archive declaration such as fabric.mod.json.
-    if target_loader and detected_loader not in {"", "unknown", target_loader}:
+    # Physical metadata files inside the jar can declare multiple loader
+    # variants. CurseForge's project-level loader tags are not archive evidence.
+    archive_loaders = {str(item).casefold() for item in details.get("archive_loaders", [])}
+    loader_matches = target_loader in archive_loaders if archive_loaders else detected_loader in {"", "unknown", target_loader}
+    if target_loader and not loader_matches:
         return (
             f"Mod loader mismatch: archive metadata declares {detected_loader}, "
             f"but the server pack targets {target_loader}."
