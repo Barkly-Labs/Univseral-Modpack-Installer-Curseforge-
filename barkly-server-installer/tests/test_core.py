@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import sys
-
 ROOT = Path(__file__).resolve().parents[1]
 
 from installer.logging_setup import color_tag_for_message
@@ -80,9 +79,7 @@ class CoreTests(unittest.TestCase):
             destination = safe_extract(archive, root / "new" / "server")
 
             self.assertEqual(destination, (root / "new" / "server").resolve())
-            self.assertEqual(
-                (destination / "mods" / "example.jar").read_bytes(), b"mod-data"
-            )
+            self.assertEqual((destination / "mods" / "example.jar").read_bytes(), b"mod-data")
             self.assertEqual(
                 (destination / "config" / "server" / "settings.txt").read_bytes(),
                 b"config-data",
@@ -170,9 +167,7 @@ class CoreTests(unittest.TestCase):
 
             self.assertTrue(verify_backup(backup))
             self.assertTrue((backup / "world" / "level.dat").is_file())
-            self.assertEqual(
-                (backup / "server.properties").read_text(), "server-port=25565\n"
-            )
+            self.assertEqual((backup / "server.properties").read_text(), "server-port=25565\n")
             self.assertEqual((backup / "eula.txt").read_text(), "eula=true\n")
 
     def test_missing_source_directory(self):
@@ -204,10 +199,8 @@ class CoreTests(unittest.TestCase):
             source.mkdir()
             (source / "level.dat").write_bytes(b"data")
 
-            with patch(
-                "installer.backup_manager.shutil.copytree",
-                side_effect=OSError("simulated inaccessible file"),
-            ):
+            with patch("installer.backup_manager.shutil.copytree",
+                       side_effect=OSError("simulated inaccessible file")):
                 with self.assertRaises(BackupError):
                     backup_directory(source, root / "backups")
 

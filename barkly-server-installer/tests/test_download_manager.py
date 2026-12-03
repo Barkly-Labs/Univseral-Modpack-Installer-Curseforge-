@@ -33,16 +33,12 @@ def archive_bytes(entries=None):
 
 
 def resource_pack_bytes(description="Test"):
-    return archive_bytes(
-        {
-            "pack.mcmeta": json.dumps(
-                {
-                    "pack": {"pack_format": 15, "description": description},
-                }
-            ),
-            "assets/minecraft/textures/block/test.png": b"texture",
-        }
-    )
+    return archive_bytes({
+        "pack.mcmeta": json.dumps({
+            "pack": {"pack_format": 15, "description": description},
+        }),
+        "assets/minecraft/textures/block/test.png": b"texture",
+    })
 
 
 class InternalCachedFilenameTests(unittest.TestCase):
@@ -57,24 +53,12 @@ class InternalCachedFilenameTests(unittest.TestCase):
             with self.subTest(project_id=project_id, file_id=file_id):
                 name = f".{project_id}-{file_id}.1cfc1fa44c6e482c8b645fc20995cb45.cached.jar"
                 self.assertTrue(is_internal_cached_filename(name, project_id, file_id))
-                self.assertFalse(
-                    is_internal_cached_filename(name, project_id, file_id + 1)
-                )
+                self.assertFalse(is_internal_cached_filename(name, project_id, file_id + 1))
 
     def test_unrecognized_or_non_hidden_names_are_not_internal_cache_names(self):
-        self.assertFalse(
-            is_internal_cached_filename("79616-7092533.jar", 79616, 7092533)
-        )
-        self.assertFalse(
-            is_internal_cached_filename(".79616-7092533.bad.cached.jar", 79616, 7092533)
-        )
-        self.assertFalse(
-            is_internal_cached_filename(
-                ".79616-7092533.1cfc1fa44c6e482c8b645fc20995cb45.cached.jar",
-                79616,
-                7092534,
-            )
-        )
+        self.assertFalse(is_internal_cached_filename("79616-7092533.jar", 79616, 7092533))
+        self.assertFalse(is_internal_cached_filename(".79616-7092533.bad.cached.jar", 79616, 7092533))
+        self.assertFalse(is_internal_cached_filename(".79616-7092533.1cfc1fa44c6e482c8b645fc20995cb45.cached.jar", 79616, 7092534))
 
 
 class FakeResponse:
@@ -209,10 +193,7 @@ class FakeDownloadExpectation:
         return self
 
     def __exit__(self, exception_type, _exception, _traceback):
-        if (
-            exception_type is None
-            and len(self.page.captured_downloads) == self.start_count
-        ):
+        if exception_type is None and len(self.page.captured_downloads) == self.start_count:
             raise FakePlaywrightTimeoutError("download event timed out")
         return False
 
@@ -306,9 +287,7 @@ class DownloadManagerTests(unittest.TestCase):
                     manager.download_http(
                         request,
                         commit=lambda _source: (_ for _ in ()).throw(
-                            ValueError(
-                                "Refusing to install duplicate mod ID 'botarium'."
-                            )
+                            ValueError("Refusing to install duplicate mod ID 'botarium'.")
                         ),
                         session=FakeSession([]),
                     )
@@ -339,9 +318,7 @@ class DownloadManagerTests(unittest.TestCase):
             session = FakeSession([FakeResponse(content)])
             installed = manager.download_http(
                 request,
-                commit=lambda source: self._copy_to(
-                    source, destination / request.expected_filename
-                ),
+                commit=lambda source: self._copy_to(source, destination / request.expected_filename),
                 session=session,
             )
             job = manager.jobs()[0]
@@ -380,9 +357,7 @@ class DownloadManagerTests(unittest.TestCase):
             response = FakeResponse(
                 content,
                 content_type="application/zip",
-                headers={
-                    "Content-Disposition": f'attachment; filename="{generated_name}"'
-                },
+                headers={"Content-Disposition": f'attachment; filename="{generated_name}"'},
             )
             manager = DownloadManager(root / "Downloads", retries=0)
             result = manager.download_http(request, session=FakeSession([response]))
@@ -414,9 +389,7 @@ class DownloadManagerTests(unittest.TestCase):
             response = FakeResponse(
                 content,
                 content_type="application/zip",
-                headers={
-                    "Content-Disposition": f'attachment; filename="{generated_name}"'
-                },
+                headers={"Content-Disposition": f'attachment; filename="{generated_name}"'},
             )
             manager = DownloadManager(root / "Downloads", retries=0)
             with self.assertRaisesRegex(ValueError, "SHA-1"):
@@ -449,17 +422,13 @@ class DownloadManagerTests(unittest.TestCase):
             first_session = FakeSession([FakeResponse(content)])
             first = manager.download_http(
                 request,
-                commit=lambda source: self._copy_to(
-                    source, destination / request.expected_filename
-                ),
+                commit=lambda source: self._copy_to(source, destination / request.expected_filename),
                 session=first_session,
             )
             second_session = FakeSession([])
             second = manager.download_http(
                 request,
-                commit=lambda source: self._copy_to(
-                    source, destination / request.expected_filename
-                ),
+                commit=lambda source: self._copy_to(source, destination / request.expected_filename),
                 session=second_session,
             )
             cache_file = root / "Downloads" / ".barkly-cache" / "812-3456.jar"
@@ -483,12 +452,10 @@ class DownloadManagerTests(unittest.TestCase):
                 file_id=3,
                 allowed_hosts=("curseforge.com",),
             )
-            session = FakeSession(
-                [
-                    requests.Timeout("temporary timeout"),
-                    FakeResponse(content),
-                ]
-            )
+            session = FakeSession([
+                requests.Timeout("temporary timeout"),
+                FakeResponse(content),
+            ])
             manager = DownloadManager(root / "Downloads", retries=1)
             result = manager.download_http(request, session=session)
             self.assertTrue(result.is_file())
@@ -542,11 +509,9 @@ class DownloadManagerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unsafe ZIP entry"):
                 manager.download_http(
                     zip_request,
-                    session=FakeSession(
-                        [
-                            FakeResponse(unsafe, "application/zip"),
-                        ]
-                    ),
+                    session=FakeSession([
+                        FakeResponse(unsafe, "application/zip"),
+                    ]),
                 )
             manager.close()
 
@@ -569,11 +534,9 @@ class DownloadManagerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 manager.download_http(
                     request("invalid.jar", 1),
-                    session=FakeSession(
-                        [
-                            FakeResponse(b"not a JAR", "application/java-archive"),
-                        ]
-                    ),
+                    session=FakeSession([
+                        FakeResponse(b"not a JAR", "application/java-archive"),
+                    ]),
                 )
 
             interrupted = FakeResponse(archive_bytes())
@@ -584,21 +547,15 @@ class DownloadManagerTests(unittest.TestCase):
                     session=FakeSession([interrupted]),
                 )
 
-            self.assertEqual(
-                list((root / "Downloads" / ".barkly-downloads").glob("*.jar")), []
-            )
-            self.assertEqual(
-                list((root / "Downloads" / ".barkly-downloads").glob("*.part")), []
-            )
+            self.assertEqual(list((root / "Downloads" / ".barkly-downloads").glob("*.jar")), [])
+            self.assertEqual(list((root / "Downloads" / ".barkly-downloads").glob("*.part")), [])
             self.assertEqual(
                 {job["status"] for job in manager.jobs()},
                 {"failed"},
             )
             manager.close()
 
-    def test_manual_browser_download_monitors_incomplete_files_and_routes_valid_jar(
-        self,
-    ):
+    def test_manual_browser_download_monitors_incomplete_files_and_routes_valid_jar(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             downloads = root / "Downloads"
@@ -616,14 +573,8 @@ class DownloadManagerTests(unittest.TestCase):
             manager = DownloadManager(downloads, browser_timeout=1)
             jar_path = downloads / "expected.jar"
             expected_jar = archive_bytes()
-            with patch(
-                "installer.download_manager.playwright_status",
-                return_value=(False, "missing"),
-            ):
-                with patch(
-                    "installer.download_manager.webbrowser.open", return_value=True
-                ) as opened:
-
+            with patch("installer.download_manager.playwright_status", return_value=(False, "missing")):
+                with patch("installer.download_manager.webbrowser.open", return_value=True) as opened:
                     def download_after_open(*_args, **_kwargs):
                         (downloads / "expected.jar.crdownload").write_bytes(b"partial")
                         threading.Timer(
@@ -635,18 +586,14 @@ class DownloadManagerTests(unittest.TestCase):
                     opened.side_effect = download_after_open
                     result = manager.download_browser(
                         request,
-                        commit=lambda source: self._copy_to(
-                            source, destination / "expected.jar"
-                        ),
+                        commit=lambda source: self._copy_to(source, destination / "expected.jar"),
                     )
 
             self.assertEqual(result.read_bytes(), expected_jar)
             self.assertEqual(manager.jobs()[0]["status"], "installed")
             manager.close()
 
-    def test_manual_browser_download_selects_duplicate_filename_by_manifest_identity(
-        self,
-    ):
+    def test_manual_browser_download_selects_duplicate_filename_by_manifest_identity(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             downloads = root / "Downloads"
@@ -663,25 +610,16 @@ class DownloadManagerTests(unittest.TestCase):
             manager = DownloadManager(downloads, browser_timeout=1)
 
             def open_page(*_args, **_kwargs):
-                (downloads / "expected.jar").write_bytes(
-                    archive_bytes({"META-INF/MANIFEST.MF": "first"})
-                )
+                (downloads / "expected.jar").write_bytes(archive_bytes({"META-INF/MANIFEST.MF": "first"}))
                 (downloads / "expected (1).jar").write_bytes(selected_bytes)
                 return True
 
-            with patch(
-                "installer.download_manager.playwright_status",
-                return_value=(False, "missing"),
-            ):
-                with patch(
-                    "installer.download_manager.webbrowser.open", side_effect=open_page
-                ):
+            with patch("installer.download_manager.playwright_status", return_value=(False, "missing")):
+                with patch("installer.download_manager.webbrowser.open", side_effect=open_page):
                     result = manager.download_browser(
                         request,
                         selection_callback=lambda candidates: next(
-                            path
-                            for path in candidates
-                            if path.name == "expected (1).jar"
+                            path for path in candidates if path.name == "expected (1).jar"
                         ),
                     )
             self.assertEqual(result.name, "expected (1).jar")
@@ -702,14 +640,10 @@ class DownloadManagerTests(unittest.TestCase):
             )
             session = FakeSession([FakeResponse(content, "application/zip")])
             manager = DownloadManager(downloads)
-            with patch(
-                "installer.download_manager.requests.Session", return_value=session
-            ):
+            with patch("installer.download_manager.requests.Session", return_value=session):
                 with patch(
                     "installer.download_manager.playwright_status",
-                    side_effect=AssertionError(
-                        "direct CDN files must not use page.goto"
-                    ),
+                    side_effect=AssertionError("direct CDN files must not use page.goto"),
                 ):
                     result = manager.download_browser(request)
 
@@ -749,9 +683,7 @@ class DownloadManagerTests(unittest.TestCase):
             )
             runtime = FakePlaywrightRuntime(page)
             manager = DownloadManager(root / "Downloads", browser_timeout=1)
-            with patch(
-                "installer.download_manager.requests.Session", return_value=session
-            ):
+            with patch("installer.download_manager.requests.Session", return_value=session):
                 with patch(
                     "installer.download_manager.playwright_status",
                     return_value=(True, "ready"),
@@ -782,9 +714,7 @@ class DownloadManagerTests(unittest.TestCase):
                 allowed_hosts=("curseforge.com",),
             )
 
-            def fake_capture(
-                req, job, temp_directory, commit, selection, timeout, emit
-            ):
+            def fake_capture(req, job, temp_directory, commit, selection, timeout, emit):
                 self.assertEqual(req.file_id, 34)
                 self.assertGreater(timeout, 0)
                 staged = temp_directory / "captured.jar"
@@ -798,15 +728,10 @@ class DownloadManagerTests(unittest.TestCase):
                 browser_capture=fake_capture,
                 on_update=lambda _snapshot: None,
             )
-            with patch(
-                "installer.download_manager.playwright_status",
-                return_value=(True, "ready"),
-            ):
+            with patch("installer.download_manager.playwright_status", return_value=(True, "ready")):
                 installed = manager.download_browser(
                     request,
-                    commit=lambda source: self._copy_to(
-                        source, root / "mods" / "expected.jar"
-                    ),
+                    commit=lambda source: self._copy_to(source, root / "mods" / "expected.jar"),
                 )
             self.assertEqual(installed.read_bytes(), content)
             manager.close()
@@ -830,9 +755,7 @@ class DownloadManagerTests(unittest.TestCase):
             )
         return result, runtime, page, job
 
-    def test_playwright_registers_python_callback_and_saves_to_requested_destination(
-        self,
-    ):
+    def test_playwright_registers_python_callback_and_saves_to_requested_destination(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             content = archive_bytes()
@@ -854,10 +777,7 @@ class DownloadManagerTests(unittest.TestCase):
             self.assertEqual(page.captured_downloads, [download])
             self.assertEqual(result, destination / "expected.jar")
             self.assertEqual(result.read_bytes(), content)
-            self.assertEqual(
-                runtime.launch_options["downloads_path"],
-                str(root / ".barkly-downloads"),
-            )
+            self.assertEqual(runtime.launch_options["downloads_path"], str(root / ".barkly-downloads"))
             self.assertTrue(runtime.context.closed)
             self.assertTrue(runtime.browser.closed)
             self.assertTrue(runtime.closed)
@@ -896,9 +816,7 @@ class DownloadManagerTests(unittest.TestCase):
             self.assertTrue(runtime.context.closed)
             self.assertTrue(runtime.browser.closed)
 
-    def test_playwright_generated_filename_uses_authoritative_name_after_hash_validation(
-        self,
-    ):
+    def test_playwright_generated_filename_uses_authoritative_name_after_hash_validation(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             content = archive_bytes()
@@ -930,9 +848,7 @@ class DownloadManagerTests(unittest.TestCase):
             self.assertTrue(runtime.context.closed)
             self.assertTrue(runtime.browser.closed)
 
-    def test_curseforge_project_file_generated_filename_is_verified_by_exact_identity(
-        self,
-    ):
+    def test_curseforge_project_file_generated_filename_is_verified_by_exact_identity(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             content = archive_bytes()
@@ -950,9 +866,7 @@ class DownloadManagerTests(unittest.TestCase):
             )
 
             validate_download(path, request, "796167-7092533.jar")
-            with self.assertRaisesRegex(
-                ValueError, "does not match authoritative metadata"
-            ):
+            with self.assertRaisesRegex(ValueError, "does not match authoritative metadata"):
                 validate_download(path, request, "796167-7092534.jar")
 
             unverified = DownloadRequest(
@@ -1190,9 +1104,7 @@ class DownloadManagerTests(unittest.TestCase):
             self.assertTrue(runtime.closed)
             self.assertFalse((root / "mods" / "expected.jar").exists())
 
-    def test_multiple_jobs_run_concurrently_and_duplicate_identity_is_deduplicated(
-        self,
-    ):
+    def test_multiple_jobs_run_concurrently_and_duplicate_identity_is_deduplicated(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             manager = DownloadManager(root / "Downloads", max_workers=3, retries=0)
@@ -1223,9 +1135,7 @@ class DownloadManagerTests(unittest.TestCase):
             self.assertEqual(duplicate.job_id, jobs[0].job_id)
             for job in jobs:
                 job.future.result(timeout=3)
-            self.assertEqual(
-                [job.snapshot()["status"] for job in jobs], ["installed"] * 3
-            )
+            self.assertEqual([job.snapshot()["status"] for job in jobs], ["installed"] * 3)
             manager.close()
 
     def test_same_curseforge_file_uses_distinct_destination_jobs(self):
@@ -1249,12 +1159,8 @@ class DownloadManagerTests(unittest.TestCase):
 
             first_session = FakeSession([FakeResponse(content, "application/zip")])
             second_session = FakeSession([FakeResponse(content, "application/zip")])
-            first = manager.download_http(
-                request(root / "first"), session=first_session
-            )
-            second = manager.download_http(
-                request(root / "second"), session=second_session
-            )
+            first = manager.download_http(request(root / "first"), session=first_session)
+            second = manager.download_http(request(root / "second"), session=second_session)
             manager.close()
 
             self.assertNotEqual(first, second)
@@ -1375,9 +1281,7 @@ class DownloadManagerTests(unittest.TestCase):
 
             job = manager.submit(request, eventually_succeeds, max_attempts=1)
             for expected_attempt in (1, 2):
-                with self.assertRaisesRegex(
-                    ValueError, f"attempt {expected_attempt} failed"
-                ):
+                with self.assertRaisesRegex(ValueError, f"attempt {expected_attempt} failed"):
                     job.future.result(timeout=2)
                 retried = manager.retry(job.job_id)
                 self.assertIs(retried, job)
@@ -1409,12 +1313,10 @@ class DownloadManagerTests(unittest.TestCase):
             self.assertTrue(installed.is_file())
             self.assertEqual(installed.parent, library)
 
-            shader_bytes = archive_bytes(
-                {
-                    "shaders/shaders.properties": "profile=high",
-                    "shaders/composite.fsh": "void main() {}",
-                }
-            )
+            shader_bytes = archive_bytes({
+                "shaders/shaders.properties": "profile=high",
+                "shaders/composite.fsh": "void main() {}",
+            })
             shader_request = DownloadRequest(
                 source="Resource pack CDN",
                 url="https://cdn.example.org/shader.zip",
@@ -1424,9 +1326,7 @@ class DownloadManagerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 manager.download_http(
                     shader_request,
-                    session=FakeSession(
-                        [FakeResponse(shader_bytes, "application/zip")]
-                    ),
+                    session=FakeSession([FakeResponse(shader_bytes, "application/zip")]),
                     commit=lambda source: self._copy_to(source, root / "shader.zip"),
                 )
             self.assertEqual(len(list(library.glob("*.zip"))), 1)
@@ -1436,16 +1336,12 @@ class DownloadManagerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             requirements = Path(temp) / "requirements.txt"
             requirements.write_text("playwright>=1.50,<2\n", encoding="utf-8")
-            with patch(
-                "installer.download_manager.importlib.util.find_spec", return_value=None
-            ):
+            with patch("installer.download_manager.importlib.util.find_spec", return_value=None):
                 with patch("installer.download_manager.subprocess.check_call") as run:
                     setup_playwright("python.exe", requirements)
             self.assertEqual(run.call_count, 2)
             self.assertIn("install", run.call_args_list[0].args[0])
-            self.assertEqual(
-                run.call_args_list[1].args[0][-2:], ["install", "chromium"]
-            )
+            self.assertEqual(run.call_args_list[1].args[0][-2:], ["install", "chromium"])
 
 
 if __name__ == "__main__":

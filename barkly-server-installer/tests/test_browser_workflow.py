@@ -21,11 +21,7 @@ from installer.browser_download import (
 from installer.download_manager import _click_curseforge_file_download
 from installer.java_manager import ensure_compatible_java
 from installer.namecheap_ddns import update as update_namecheap_ddns
-from installer.network_manager import (
-    ensure_firewall_rule,
-    possible_double_nat,
-    public_ipv4,
-)
+from installer.network_manager import ensure_firewall_rule, possible_double_nat, public_ipv4
 from installer.server_controller import ServerController, build_server_command
 from installer.world_manager import install_world
 from installer.upnp_manager import add_tcp_mapping
@@ -41,28 +37,14 @@ def create_zip(path: Path, contents=None):
 class BrowserWorkflowTests(unittest.TestCase):
     def test_curseforge_file_page_url_uses_project_and_file_ids(self):
         verified_pages = {
-            (
-                79616,
-                7092533,
-            ): "https://www.curseforge.com/minecraft/mc-mods/decocraft/files/7092533",
-            (
-                1700252,
-                9307455,
-            ): "https://www.curseforge.com/minecraft/mc-mods/power-generators/files/9307455",
-            (
-                1600514,
-                9307053,
-            ): "https://www.curseforge.com/minecraft/mc-mods/create-quarry/files/9307053",
-            (
-                1303234,
-                6748857,
-            ): "https://www.curseforge.com/minecraft/mc-mods/deadout-medical-supplies/files/6748857",
+            (79616, 7092533): "https://www.curseforge.com/minecraft/mc-mods/decocraft/files/7092533",
+            (1700252, 9307455): "https://www.curseforge.com/minecraft/mc-mods/power-generators/files/9307455",
+            (1600514, 9307053): "https://www.curseforge.com/minecraft/mc-mods/create-quarry/files/9307053",
+            (1303234, 6748857): "https://www.curseforge.com/minecraft/mc-mods/deadout-medical-supplies/files/6748857",
         }
         for (project_id, file_id), expected_url in verified_pages.items():
             with self.subTest(project_id=project_id, file_id=file_id):
-                self.assertEqual(
-                    curseforge_file_page_url(project_id, file_id), expected_url
-                )
+                self.assertEqual(curseforge_file_page_url(project_id, file_id), expected_url)
 
         self.assertEqual(
             curseforge_file_page_url(123, 456, verified_slug="verified-project"),
@@ -123,9 +105,7 @@ class BrowserWorkflowTests(unittest.TestCase):
                 poll_interval=0.005,
                 on_start=create_duplicates,
                 selection_callback=lambda candidates: next(
-                    candidate
-                    for candidate in candidates
-                    if candidate.name == "mod (1).jar"
+                    candidate for candidate in candidates if candidate.name == "mod (1).jar"
                 ),
             )
             self.assertEqual(selected.name, "mod (1).jar")
@@ -180,9 +160,7 @@ class BrowserWorkflowTests(unittest.TestCase):
                     poll_interval=0.005,
                 )
 
-    def test_browser_clicks_download_inside_requested_file_card_not_orange_project_cta(
-        self,
-    ):
+    def test_browser_clicks_download_inside_requested_file_card_not_orange_project_cta(self):
         class Candidate:
             def __init__(self, background, belongs):
                 self.background = background
@@ -224,7 +202,6 @@ class BrowserWorkflowTests(unittest.TestCase):
 
             def wait_for(self, **_kwargs):
                 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
-
                 raise PlaywrightTimeoutError("not found")
 
             def count(self):
@@ -241,58 +218,39 @@ class BrowserWorkflowTests(unittest.TestCase):
                 return Empty()
 
         page = Page()
-        self.assertTrue(
-            _click_curseforge_file_download(
-                page, "Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar", 9106214
-            )
-        )
+        self.assertTrue(_click_curseforge_file_download(
+            page, "Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar", 9106214
+        ))
         self.assertTrue(page.file_card_download.clicked)
         self.assertFalse(page.orange_project_download.clicked)
 
     def test_browser_does_not_click_download_without_requested_file_card_match(self):
         class Candidate:
             first = None
-
             def __init__(self):
                 self.first = self
-
             def wait_for(self, **_kwargs):
                 return None
-
             def count(self):
                 return 1
-
             def nth(self, _index):
                 return self
-
             def is_visible(self):
                 return True
-
             def is_enabled(self):
                 return True
-
             def evaluate(self, *_args):
-                return {
-                    "belongsToRequestedFile": False,
-                    "backgroundColor": "rgb(55, 55, 55)",
-                }
-
+                return {"belongsToRequestedFile": False, "backgroundColor": "rgb(55, 55, 55)"}
             def click(self, **_kwargs):
-                raise AssertionError(
-                    "Must not click a button outside the requested file card"
-                )
+                raise AssertionError("Must not click a button outside the requested file card")
 
         class Empty:
             first = None
-
             def __init__(self):
                 self.first = self
-
             def wait_for(self, **_kwargs):
                 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
-
                 raise PlaywrightTimeoutError("not found")
-
             def count(self):
                 return 0
 
@@ -303,9 +261,7 @@ class BrowserWorkflowTests(unittest.TestCase):
         self.assertFalse(_click_curseforge_file_download(Page(), "expected.jar", 12345))
 
     def test_browser_launches_configured_page(self):
-        with patch(
-            "installer.browser_download.webbrowser.open", return_value=True
-        ) as open_browser:
+        with patch("installer.browser_download.webbrowser.open", return_value=True) as open_browser:
             open_download_page("https://example.test/download")
         open_browser.assert_called_once_with("https://example.test/download", new=2)
 
@@ -352,9 +308,7 @@ class BrowserWorkflowTests(unittest.TestCase):
                     create_zip(root / "server.zip")
                     created = True
 
-            with patch(
-                "installer.browser_download.time.sleep", side_effect=finish_download
-            ):
+            with patch("installer.browser_download.time.sleep", side_effect=finish_download):
                 result = wait_for_server_pack(root, timeout=1, poll_interval=0.001)
             self.assertEqual(result.name, "server.zip")
 
@@ -375,9 +329,7 @@ class BrowserWorkflowTests(unittest.TestCase):
                 candidates.extend(found)
                 return found[1]
 
-            with patch(
-                "installer.browser_download.time.sleep", side_effect=finish_download
-            ):
+            with patch("installer.browser_download.time.sleep", side_effect=finish_download):
                 selected = wait_for_server_pack(
                     root,
                     timeout=1,
@@ -393,13 +345,11 @@ class BrowserWorkflowTests(unittest.TestCase):
             for name in ("server-a.zip", "server-b.zip"):
                 create_zip(root / name)
             self.assertEqual(len(complete_zip_candidates(root)), 2)
-            with patch(
-                "installer.browser_download.time.sleep",
-                side_effect=lambda _interval: (
-                    create_zip(root / "new-a.zip"),
-                    create_zip(root / "new-b.zip"),
-                ),
-            ):
+            with patch("installer.browser_download.time.sleep",
+                       side_effect=lambda _interval: (
+                           create_zip(root / "new-a.zip"),
+                           create_zip(root / "new-b.zip"),
+                       )):
                 with self.assertRaises(MultipleValidArchivesError):
                     wait_for_server_pack(root, timeout=1, poll_interval=0.001)
 
@@ -423,7 +373,6 @@ class BrowserWorkflowTests(unittest.TestCase):
         class FakeProcess:
             def __init__(self):
                 from io import StringIO
-
                 self.stdout = StringIO("")
                 self.stdin = StringIO()
                 self.returncode = None
@@ -439,9 +388,7 @@ class BrowserWorkflowTests(unittest.TestCase):
             root = Path(temp)
             (root / "server.jar").touch()
             fake = FakeProcess()
-            with patch(
-                "installer.server_controller.subprocess.Popen", return_value=fake
-            ) as popen:
+            with patch("installer.server_controller.subprocess.Popen", return_value=fake) as popen:
                 controller = ServerController(root, "java.exe")
                 controller.start()
                 controller.start()
@@ -466,9 +413,7 @@ class BrowserWorkflowTests(unittest.TestCase):
 
             with patch("installer.world_manager.download", side_effect=fake_download):
                 with self.assertRaises(FileExistsError):
-                    install_world(
-                        "https://example.test/world.zip", server_dir, root / "world.zip"
-                    )
+                    install_world("https://example.test/world.zip", server_dir, root / "world.zip")
                 self.assertEqual((world / "level.dat").read_text(), "old")
                 install_world(
                     "https://example.test/world.zip",
@@ -483,9 +428,7 @@ class BrowserWorkflowTests(unittest.TestCase):
             self.assertEqual((backups[0] / "level.dat").read_text(), "old")
 
     def test_network_lookup_failures_and_double_nat_detection(self):
-        with patch(
-            "installer.network_manager.requests.get", side_effect=OSError("offline")
-        ):
+        with patch("installer.network_manager.requests.get", side_effect=OSError("offline")):
             with self.assertRaises(OSError):
                 public_ipv4()
         self.assertTrue(possible_double_nat("100.64.0.2", "8.8.8.8"))
@@ -501,14 +444,8 @@ class BrowserWorkflowTests(unittest.TestCase):
         )
         with patch("installer.upnp_manager.miniupnpc", None), patch(
             "installer.upnp_manager._discover_gateway",
-            return_value={
-                "control_url": "http://router/control",
-                "service_type": "WANIPConnection",
-            },
-        ), patch(
-            "installer.upnp_manager._soap",
-            side_effect=[ElementTree.Element("Added"), mapping_xml, external_xml],
-        ):
+            return_value={"control_url": "http://router/control", "service_type": "WANIPConnection"},
+        ), patch("installer.upnp_manager._soap", side_effect=[ElementTree.Element("Added"), mapping_xml, external_xml]):
             result = add_tcp_mapping(25565, "192.168.1.20")
         self.assertEqual(result["status"], "mapped")
         self.assertEqual(result["external_ip"], "8.8.8.8")
@@ -531,22 +468,16 @@ class BrowserWorkflowTests(unittest.TestCase):
             status_code = 200
             text = "<ErrCount>0</ErrCount>"
 
-        with patch(
-            "installer.namecheap_ddns.public_ipv4", return_value="198.51.100.10"
-        ), patch(
+        with patch("installer.namecheap_ddns.public_ipv4", return_value="198.51.100.10"), patch(
             "installer.namecheap_ddns.requests.get", return_value=FakeResponse()
         ) as request:
             address = update_namecheap_ddns("play.example.com", "secret-token")
         self.assertEqual(address, "198.51.100.10")
         self.assertEqual(request.call_args.kwargs["params"]["password"], "secret-token")
 
-        with patch(
-            "installer.namecheap_ddns.public_ipv4", return_value="198.51.100.10"
-        ), patch(
+        with patch("installer.namecheap_ddns.public_ipv4", return_value="198.51.100.10"), patch(
             "installer.namecheap_ddns.requests.get",
-            side_effect=__import__("requests").ConnectionError(
-                "request failed with secret-token"
-            ),
+            side_effect=__import__("requests").ConnectionError("request failed with secret-token"),
         ):
             with self.assertRaises(RuntimeError) as error:
                 update_namecheap_ddns("play.example.com", "secret-token")

@@ -4,12 +4,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from installer.forge_metadata import (
-    build_provider_index,
-    read_mod_metadata,
-    validate_mod_dependencies,
-    version_satisfies,
-)
+from installer.forge_metadata import build_provider_index, read_mod_metadata, validate_mod_dependencies, version_satisfies
 from installer.java_manager import recommended_java_version
 from installer.server_controller import (
     build_server_command,
@@ -51,15 +46,13 @@ def forge_mod_jar_bytes(mod_id, declared_dependencies, version="1.0"):
         f"version={json.dumps(version)}",
     ]
     for dependency in declared_dependencies:
-        metadata.extend(
-            [
-                f"[[dependencies.{mod_id}]]",
-                f"modId={json.dumps(dependency['modId'])}",
-                f"mandatory={'true' if dependency.get('mandatory', True) else 'false'}",
-                f"versionRange={json.dumps(dependency.get('versionRange', '[1.0,)'))}",
-                f"side={json.dumps(dependency.get('side', 'BOTH'))}",
-            ]
-        )
+        metadata.extend([
+            f"[[dependencies.{mod_id}]]",
+            f"modId={json.dumps(dependency['modId'])}",
+            f"mandatory={'true' if dependency.get('mandatory', True) else 'false'}",
+            f"versionRange={json.dumps(dependency.get('versionRange', '[1.0,)'))}",
+            f"side={json.dumps(dependency.get('side', 'BOTH'))}",
+        ])
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w") as archive:
         archive.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
@@ -78,51 +71,37 @@ def jarjar_mod_jar_bytes(
     version="1.0",
 ):
     import io
-
     nested = forge_mod_jar_bytes(embedded_mod_id, [], version=embedded_version)
     metadata = [
-        'modLoader="javafml"',
-        'loaderVersion="[47,)"',
-        'license="MIT"',
-        "[[mods]]",
-        f"modId={json.dumps(mod_id)}",
-        f"version={json.dumps(version)}",
+        'modLoader="javafml"', 'loaderVersion="[47,)"', 'license="MIT"',
+        "[[mods]]", f"modId={json.dumps(mod_id)}", f"version={json.dumps(version)}",
     ]
     for dependency in declared_dependencies:
-        metadata.extend(
-            [
-                f"[[dependencies.{mod_id}]]",
-                f"modId={json.dumps(dependency['modId'])}",
-                f"mandatory={'true' if dependency.get('mandatory', True) else 'false'}",
-                f"versionRange={json.dumps(dependency.get('versionRange', '[1.0,)'))}",
-                f"side={json.dumps(dependency.get('side', 'BOTH'))}",
-            ]
-        )
+        metadata.extend([
+            f"[[dependencies.{mod_id}]]",
+            f"modId={json.dumps(dependency['modId'])}",
+            f"mandatory={'true' if dependency.get('mandatory', True) else 'false'}",
+            f"versionRange={json.dumps(dependency.get('versionRange', '[1.0,)'))}",
+            f"side={json.dumps(dependency.get('side', 'BOTH'))}",
+        ])
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w") as archive:
         archive.writestr("META-INF/mods.toml", "\n".join(metadata))
         archive.writestr("META-INF/jarjar/mixinextras.jar", nested)
-        archive.writestr(
-            "META-INF/jarjar/metadata.json",
-            json.dumps(
-                {
-                    "jars": [
-                        {
-                            "identifier": {
-                                "group": group,
-                                "artifact": artifact,
-                            },
-                            "version": {
-                                "range": embedded_range,
-                                "artifactVersion": embedded_version,
-                            },
-                            "path": "META-INF/jarjar/mixinextras.jar",
-                            "isObfuscated": False,
-                        }
-                    ],
-                }
-            ),
-        )
+        archive.writestr("META-INF/jarjar/metadata.json", json.dumps({
+            "jars": [{
+                "identifier": {
+                    "group": group,
+                    "artifact": artifact,
+                },
+                "version": {
+                    "range": embedded_range,
+                    "artifactVersion": embedded_version,
+                },
+                "path": "META-INF/jarjar/mixinextras.jar",
+                "isObfuscated": False,
+            }],
+        }))
     return output.getvalue()
 
 
@@ -134,7 +113,6 @@ def jarjar_library_only_mod_jar_bytes(
     artifact="mixinextras-forge",
 ):
     import io
-
     nested = io.BytesIO()
     with zipfile.ZipFile(nested, "w") as archive:
         archive.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
@@ -147,24 +125,14 @@ def jarjar_library_only_mod_jar_bytes(
             f'[[mods]]\nmodId={json.dumps(mod_id)}\nversion="1.0"\n',
         )
         archive.writestr("META-INF/jarjar/mixinextras.jar", nested.getvalue())
-        archive.writestr(
-            "META-INF/jarjar/metadata.json",
-            json.dumps(
-                {
-                    "jars": [
-                        {
-                            "identifier": {"group": group, "artifact": artifact},
-                            "version": {
-                                "range": embedded_range,
-                                "artifactVersion": embedded_version,
-                            },
-                            "path": "META-INF/jarjar/mixinextras.jar",
-                            "isObfuscated": False,
-                        }
-                    ],
-                }
-            ),
-        )
+        archive.writestr("META-INF/jarjar/metadata.json", json.dumps({
+            "jars": [{
+                "identifier": {"group": group, "artifact": artifact},
+                "version": {"range": embedded_range, "artifactVersion": embedded_version},
+                "path": "META-INF/jarjar/mixinextras.jar",
+                "isObfuscated": False,
+            }],
+        }))
     return outer.getvalue()
 
 
@@ -245,17 +213,11 @@ class CurseForgeFileListSession:
             )
             index = params.get("index", 0)
             page_size = params.get("pageSize", 50)
-            page = files[index : index + page_size]
-            return FakeResponse(
-                {
-                    "data": page,
-                    "pagination": {
-                        "index": index,
-                        "pageSize": page_size,
-                        "totalCount": len(files),
-                    },
-                }
-            )
+            page = files[index:index + page_size]
+            return FakeResponse({
+                "data": page,
+                "pagination": {"index": index, "pageSize": page_size, "totalCount": len(files)},
+            })
         if len(parts) >= 2 and parts[-2] == "files":
             file_id = int(parts[-1])
             return FakeResponse({"data": self.metadata[file_id]})
@@ -279,32 +241,26 @@ class ForgeDependencyDiscoverySession:
         parts = url.rstrip("/").split("/")
         if parts[-1] == "search":
             mod_id = kwargs.get("params", {}).get("searchFilter", "").casefold()
-            return FakeResponse(
-                {
-                    "data": self.projects.get(mod_id, []),
-                    "pagination": {"totalCount": len(self.projects.get(mod_id, []))},
-                }
-            )
+            return FakeResponse({
+                "data": self.projects.get(mod_id, []),
+                "pagination": {"totalCount": len(self.projects.get(mod_id, []))},
+            })
         if parts[-1] == "files":
             project_id = int(parts[-2])
             records = self.files.get(project_id, {})
-            return FakeResponse(
-                {
-                    "data": records.get("listing", []),
-                    "pagination": {
-                        "totalCount": len(records.get("listing", [])),
-                    },
-                }
-            )
+            return FakeResponse({
+                "data": records.get("listing", []),
+                "pagination": {
+                    "totalCount": len(records.get("listing", [])),
+                },
+            })
         if len(parts) >= 2 and parts[-2] == "files":
             file_id = int(parts[-1])
             for records in self.files.values():
                 if file_id in records.get("metadata", {}):
-                    return FakeResponse(
-                        {
-                            "data": records["metadata"][file_id],
-                        }
-                    )
+                    return FakeResponse({
+                        "data": records["metadata"][file_id],
+                    })
             return FakeResponse({"data": None}, status=404)
         project_id = int(parts[-1])
         project = next(
@@ -346,13 +302,10 @@ def jarjar_project_library_jar_bytes(
     group="com.teamresourceful",
 ):
     import io
-
     nested = io.BytesIO()
     with zipfile.ZipFile(nested, "w") as archive:
         archive.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
-        archive.writestr(
-            "com/teamresourceful/botarium/Library.class", b"\xca\xfe\xba\xbe"
-        )
+        archive.writestr("com/teamresourceful/botarium/Library.class", b"\xca\xfe\xba\xbe")
     outer = io.BytesIO()
     with zipfile.ZipFile(outer, "w") as archive:
         archive.writestr(
@@ -361,31 +314,19 @@ def jarjar_project_library_jar_bytes(
             f'[[mods]]\nmodId={json.dumps(parent_mod_id)}\nversion="5.0.8"\n',
         )
         archive.writestr("META-INF/jarjar/botarium.jar", nested.getvalue())
-        archive.writestr(
-            "META-INF/jarjar/metadata.json",
-            json.dumps(
-                {
-                    "jars": [
-                        {
-                            "identifier": {"group": group, "artifact": artifact},
-                            "version": {
-                                "range": embedded_range,
-                                "artifactVersion": embedded_version,
-                            },
-                            "path": "META-INF/jarjar/botarium.jar",
-                            "isObfuscated": False,
-                        }
-                    ],
-                }
-            ),
-        )
+        archive.writestr("META-INF/jarjar/metadata.json", json.dumps({
+            "jars": [{
+                "identifier": {"group": group, "artifact": artifact},
+                "version": {"range": embedded_range, "artifactVersion": embedded_version},
+                "path": "META-INF/jarjar/botarium.jar",
+                "isObfuscated": False,
+            }],
+        }))
     return outer.getvalue()
 
 
 class DependencyResolutionTests(unittest.TestCase):
-    def test_embedded_botarium_from_estrogen_satisfies_compatible_required_dependency(
-        self,
-    ):
+    def test_embedded_botarium_from_estrogen_satisfies_compatible_required_dependency(self):
         with tempfile.TemporaryDirectory() as temp:
             mods = Path(temp)
             (mods / "estrogen-5.0.8_1.20.1-forge.jar").write_bytes(
@@ -417,20 +358,13 @@ class DependencyResolutionTests(unittest.TestCase):
     def test_embedded_flywheel_artifact_satisfies_project_dependency(self):
         with tempfile.TemporaryDirectory() as temp:
             mods = Path(temp)
-            (mods / "estrogen.jar").write_bytes(
-                jarjar_project_library_jar_bytes(
-                    artifact="flywheel-forge",
-                    embedded_version="0.6.11",
-                    embedded_range="[0.6.11,0.7)",
-                    group="com.jozufozu.flywheel",
-                )
-            )
+            (mods / "estrogen.jar").write_bytes(jarjar_project_library_jar_bytes(
+                artifact="flywheel-forge", embedded_version="0.6.11",
+                embedded_range="[0.6.11,0.7)", group="com.jozufozu.flywheel",
+            ))
             matched, rejected = _embedded_jarjar_providers_for_project(
-                mods,
-                {"slug": "flywheel", "name": "Flywheel"},
-                {"modId": 123, "name": "Flywheel"},
-                "Flywheel",
-                ["[0.6.11,0.7)"],
+                mods, {"slug": "flywheel", "name": "Flywheel"},
+                {"modId": 123, "name": "Flywheel"}, "Flywheel", ["[0.6.11,0.7)"],
             )
         self.assertEqual(len(matched), 1)
         self.assertFalse(rejected)
@@ -443,57 +377,38 @@ class DependencyResolutionTests(unittest.TestCase):
         estrogen_url = f"https://cdn.example/{estrogen_name}"
         session = CurseForgeFileListSession(
             {
-                101: curseforge_file(
-                    parent_name,
-                    dependencies=[
-                        {
-                            "modId": 704113,
-                            "fileId": 5486070,
-                            "relationType": 3,
-                            "name": "Botarium",
-                        }
-                    ],
-                ),
+                101: curseforge_file(parent_name, dependencies=[{
+                    "modId": 704113, "fileId": 5486070, "relationType": 3,
+                    "name": "Botarium",
+                }]),
                 7531004: curseforge_file(estrogen_name),
             },
             projects={704113: {"id": 704113, "slug": "botarium", "name": "Botarium"}},
             download_contents={
-                parent_url: forge_mod_jar_bytes(
-                    "parent", [{"modId": "botarium", "versionRange": "[2.3.4,2.4.0)"}]
-                ),
+                parent_url: forge_mod_jar_bytes("parent", [{
+                    "modId": "botarium", "versionRange": "[2.3.4,2.4.0)"
+                }]),
                 estrogen_url: jarjar_project_library_jar_bytes(),
             },
         )
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             installed = resolve_curseforge_mods(
-                manifest(
-                    [
-                        {"projectID": 1001, "fileID": 101},
-                        {"projectID": 850410, "fileID": 7531004},
-                    ]
-                ),
-                Path(temp) / "mods",
-                "test-key",
-                session=session,
+                manifest([
+                    {"projectID": 1001, "fileID": 101},
+                    {"projectID": 850410, "fileID": 7531004},
+                ]),
+                Path(temp) / "mods", "test-key", session=session,
                 filter_report=report,
             )
-        self.assertEqual(
-            {path.name for path in installed}, {parent_name, estrogen_name}
-        )
+        self.assertEqual({path.name for path in installed}, {parent_name, estrogen_name})
         self.assertEqual(session.downloads, [parent_url, estrogen_url])
         self.assertFalse(any("/files/5486070" in url for url, _ in session.calls))
-        edge = next(
-            edge
-            for edge in report["dependency_graph"]["edges"]
-            if edge["from"] == "1001:101"
-        )
+        edge = next(edge for edge in report["dependency_graph"]["edges"] if edge["from"] == "1001:101")
         self.assertEqual(edge["resolution"], "embedded_provider_found")
         self.assertEqual(edge["provider_file"], estrogen_name)
         self.assertEqual(edge["provider_version"], "2.3.4")
-        self.assertEqual(
-            report["embedded_dependency_providers"][0]["status"], "satisfied"
-        )
+        self.assertEqual(report["embedded_dependency_providers"][0]["status"], "satisfied")
 
     def test_deterministic_duplicate_conflict_does_not_retry_browser_download(self):
         parent_name = "parent.jar"
@@ -506,37 +421,18 @@ class DependencyResolutionTests(unittest.TestCase):
         }
         session = CurseForgeFileListSession(
             {
-                101: curseforge_file(
-                    parent_name,
-                    dependencies=[
-                        {
-                            "modId": 999,
-                            "fileId": 202,
-                            "relationType": 3,
-                            "name": "Candidate Project",
-                        }
-                    ],
-                ),
+                101: curseforge_file(parent_name, dependencies=[{
+                    "modId": 999, "fileId": 202, "relationType": 3,
+                    "name": "Candidate Project",
+                }]),
                 102: curseforge_file(existing_name),
                 202: curseforge_file(candidate_name),
             },
-            projects={
-                999: {
-                    "id": 999,
-                    "slug": "candidate-project",
-                    "name": "Candidate Project",
-                }
-            },
+            projects={999: {"id": 999, "slug": "candidate-project", "name": "Candidate Project"}},
             download_contents={
-                urls[parent_name]: forge_mod_jar_bytes(
-                    "parent",
-                    [
-                        {
-                            "modId": "unrelated_parent_dependency",
-                            "versionRange": "[1.0,)",
-                        }
-                    ],
-                ),
+                urls[parent_name]: forge_mod_jar_bytes("parent", [{
+                    "modId": "unrelated_parent_dependency", "versionRange": "[1.0,)"
+                }]),
                 urls[existing_name]: forge_mod_jar_bytes("shared", []),
                 urls[candidate_name]: forge_mod_jar_bytes("shared", [], version="2.0"),
             },
@@ -546,26 +442,17 @@ class DependencyResolutionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(MissingModDownloads):
                 resolve_curseforge_mods(
-                    manifest(
-                        [
-                            {"projectID": 1, "fileID": 101},
-                            {"projectID": 2, "fileID": 102},
-                        ]
-                    ),
-                    Path(temp) / "mods",
-                    "test-key",
-                    session=session,
-                    verified_file_pages={
-                        "999:202": "https://www.curseforge.com/minecraft/mc-mods/candidate-project/files/202"
-                    },
+                    manifest([
+                        {"projectID": 1, "fileID": 101},
+                        {"projectID": 2, "fileID": 102},
+                    ]),
+                    Path(temp) / "mods", "test-key", session=session,
+                    verified_file_pages={"999:202": "https://www.curseforge.com/minecraft/mc-mods/candidate-project/files/202"},
                     manual_download_callback=lambda *args: browser_calls.append(args),
                     filter_report=report,
                 )
         self.assertEqual(browser_calls, [])
-        self.assertEqual(
-            session.downloads,
-            [urls[parent_name], urls[existing_name], urls[candidate_name]],
-        )
+        self.assertEqual(session.downloads, [urls[parent_name], urls[existing_name], urls[candidate_name]])
         self.assertTrue(report["installation_conflicts"])
         conflict = report["installation_conflicts"][0]
         self.assertEqual(conflict["archive_integrity"], "verified")
@@ -578,50 +465,33 @@ class DependencyResolutionTests(unittest.TestCase):
         estrogen_url = f"https://cdn.example/{estrogen_name}"
         session = CurseForgeFileListSession(
             {
-                101: curseforge_file(
-                    parent_name,
-                    dependencies=[
-                        {
-                            "modId": 704113,
-                            "fileId": 5486070,
-                            "relationType": 3,
-                            "name": "Botarium",
-                        }
-                    ],
-                ),
+                101: curseforge_file(parent_name, dependencies=[{
+                    "modId": 704113, "fileId": 5486070, "relationType": 3,
+                    "name": "Botarium",
+                }]),
                 7531004: curseforge_file(estrogen_name),
             },
             projects={704113: {"id": 704113, "slug": "botarium", "name": "Botarium"}},
             download_contents={
-                parent_url: forge_mod_jar_bytes(
-                    "parent", [{"modId": "botarium", "versionRange": "[2.3.4,2.4.0)"}]
-                ),
-                estrogen_url: jarjar_project_library_jar_bytes(
-                    embedded_version="2.3.3", embedded_range="[2.3.3,2.4.0)"
-                ),
+                parent_url: forge_mod_jar_bytes("parent", [{
+                    "modId": "botarium", "versionRange": "[2.3.4,2.4.0)"
+                }]),
+                estrogen_url: jarjar_project_library_jar_bytes(embedded_version="2.3.3", embedded_range="[2.3.3,2.4.0)"),
             },
         )
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(MissingModDownloads):
                 resolve_curseforge_mods(
-                    manifest(
-                        [
-                            {"projectID": 1001, "fileID": 101},
-                            {"projectID": 850410, "fileID": 7531004},
-                        ]
-                    ),
-                    Path(temp) / "mods",
-                    "test-key",
-                    session=session,
+                    manifest([
+                        {"projectID": 1001, "fileID": 101},
+                        {"projectID": 850410, "fileID": 7531004},
+                    ]),
+                    Path(temp) / "mods", "test-key", session=session,
                     filter_report=report,
                 )
         self.assertEqual(session.downloads, [parent_url, estrogen_url])
-        issue = next(
-            item
-            for item in report["dependency_issues"]
-            if item.get("project_id") == 704113
-        )
+        issue = next(item for item in report["dependency_issues"] if item.get("project_id") == 704113)
         self.assertEqual(issue["status"], "version_conflict")
         self.assertIn("2.3.3", issue["detail"])
 
@@ -632,17 +502,12 @@ class DependencyResolutionTests(unittest.TestCase):
                 jarjar_project_library_jar_bytes(embedded_version="2.3.3")
             )
             matched, rejected = _embedded_jarjar_providers_for_project(
-                mods,
-                {"slug": "botarium"},
-                {"modId": 704113},
-                "Botarium",
+                mods, {"slug": "botarium"}, {"modId": 704113}, "Botarium",
                 ["[2.3.4,2.4.0)"],
             )
         self.assertFalse(matched)
         self.assertEqual(len(rejected), 1)
-        self.assertIn(
-            "does not satisfy required range [2.3.4,2.4.0)", rejected[0]["reason"]
-        )
+        self.assertIn("does not satisfy required range [2.3.4,2.4.0)", rejected[0]["reason"])
 
     def test_existing_provider_scan_prevents_duplicate_dependency_download(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -653,12 +518,8 @@ class DependencyResolutionTests(unittest.TestCase):
             installed, providers = _find_installed_mod_provider(mods, "geckolib")
             self.assertIsNotNone(installed)
             self.assertEqual(installed["version"], "4.8.5")
-            self.assertEqual(
-                [item["file"] for item in providers], ["geckolib-forge.jar"]
-            )
-            self.assertIsNone(
-                _find_installed_mod_provider(mods, "sophisticatedcore")[0]
-            )
+            self.assertEqual([item["file"] for item in providers], ["geckolib-forge.jar"])
+            self.assertIsNone(_find_installed_mod_provider(mods, "sophisticatedcore")[0])
 
     def test_mod_ids_are_matched_case_insensitively(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -678,17 +539,13 @@ class DependencyResolutionTests(unittest.TestCase):
             self.assertFalse(issues)
             report = validate_mod_dependencies(mods, "1.20.1", "47.4.28")
             dependency = next(
-                item
-                for item in report["required_dependencies"]
+                item for item in report["required_dependencies"]
                 if item["dependency"] == "geckolib"
             )
             self.assertEqual(dependency["status"], "satisfied")
 
-    def test_jarjar_embedded_mod_satisfies_required_dependency_without_separate_download(
-        self,
-    ):
+    def test_jarjar_embedded_mod_satisfies_required_dependency_without_separate_download(self):
         import io
-
         nested = forge_mod_jar_bytes("ponder", [], version="1.0.91")
         outer = io.BytesIO()
         with zipfile.ZipFile(outer, "w") as archive:
@@ -700,27 +557,14 @@ class DependencyResolutionTests(unittest.TestCase):
                 'versionRange="[0.8,)"\nside="BOTH"\n',
             )
             archive.writestr("META-INF/jarjar/ponder.jar", nested)
-            archive.writestr(
-                "META-INF/jarjar/metadata.json",
-                json.dumps(
-                    {
-                        "jars": [
-                            {
-                                "identifier": {
-                                    "group": "net.createmod",
-                                    "artifact": "Ponder-Forge",
-                                },
-                                "version": {
-                                    "range": "[0.8,)",
-                                    "artifactVersion": "1.0.91",
-                                },
-                                "path": "META-INF/jarjar/ponder.jar",
-                                "isObfuscated": False,
-                            }
-                        ],
-                    }
-                ),
-            )
+            archive.writestr("META-INF/jarjar/metadata.json", json.dumps({
+                "jars": [{
+                    "identifier": {"group": "net.createmod", "artifact": "Ponder-Forge"},
+                    "version": {"range": "[0.8,)", "artifactVersion": "1.0.91"},
+                    "path": "META-INF/jarjar/ponder.jar",
+                    "isObfuscated": False,
+                }],
+            }))
         with tempfile.TemporaryDirectory() as temp:
             mods = Path(temp)
             (mods / "create.jar").write_bytes(outer.getvalue())
@@ -744,7 +588,9 @@ class DependencyResolutionTests(unittest.TestCase):
             ]
             for mod_id, filename, project_id, file_id, version in candidates:
                 candidate = mods / f".{mod_id}.part.jar"
-                candidate.write_bytes(jarjar_mod_jar_bytes(mod_id, [], version=version))
+                candidate.write_bytes(
+                    jarjar_mod_jar_bytes(mod_id, [], version=version)
+                )
                 installed = _commit_mod_file(
                     candidate, mods, filename, project_id, file_id
                 )
@@ -759,45 +605,39 @@ class DependencyResolutionTests(unittest.TestCase):
             mods = Path(temp)
             (mods / "fancymenu.jar").write_bytes(
                 jarjar_mod_jar_bytes(
-                    "fancymenu",
-                    [],
-                    embedded_version="0.4.1",
+                    "fancymenu", [], embedded_version="0.4.1",
                     embedded_range="[0.4.1,0.5.0)",
                 )
             )
             candidate = mods / ".modernfix.part.jar"
             candidate.write_bytes(
                 jarjar_mod_jar_bytes(
-                    "modernfix",
-                    [],
-                    embedded_version="0.5.0",
+                    "modernfix", [], embedded_version="0.5.0",
                     embedded_range="[0.5.0,0.6.0)",
                 )
             )
             parsed, issues = read_mod_metadata(mods)
-            self.assertTrue(
-                any(
-                    issue.get("type") == "duplicate_mod_id"
-                    and "mixinextras" in issue.get("detail", "")
-                    for issue in issues
-                )
-            )
-            with self.assertRaisesRegex(
-                ValueError, "compatible embedded Jar-in-Jar providers"
-            ):
+            self.assertTrue(any(
+                issue.get("type") == "duplicate_mod_id"
+                and "mixinextras" in issue.get("detail", "")
+                for issue in issues
+            ))
+            with self.assertRaisesRegex(ValueError, "compatible embedded Jar-in-Jar providers"):
                 _commit_mod_file(candidate, mods, "modernfix.jar", 790626, 9791665)
 
-    def test_compatible_pure_jarjar_library_versions_negotiate_without_mod_duplicates(
-        self,
-    ):
+    def test_compatible_pure_jarjar_library_versions_negotiate_without_mod_duplicates(self):
         with tempfile.TemporaryDirectory() as temp:
             mods = Path(temp)
             (mods / "fancymenu.jar").write_bytes(
-                jarjar_library_only_mod_jar_bytes("fancymenu", "0.4.1", "[0.4.1,0.5.0)")
+                jarjar_library_only_mod_jar_bytes(
+                    "fancymenu", "0.4.1", "[0.4.1,0.5.0)"
+                )
             )
             candidate = mods / ".modernfix.part.jar"
             candidate.write_bytes(
-                jarjar_library_only_mod_jar_bytes("modernfix", "0.4.2", "[0.4.1,0.5.0)")
+                jarjar_library_only_mod_jar_bytes(
+                    "modernfix", "0.4.2", "[0.4.1,0.5.0)"
+                )
             )
             installed = _commit_mod_file(
                 candidate, mods, "modernfix.jar", 790626, 9791665
@@ -811,58 +651,38 @@ class DependencyResolutionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             mods = Path(temp)
             (mods / "fancymenu.jar").write_bytes(
-                jarjar_library_only_mod_jar_bytes("fancymenu", "0.4.1", "[0.4.1,0.5.0)")
+                jarjar_library_only_mod_jar_bytes(
+                    "fancymenu", "0.4.1", "[0.4.1,0.5.0)"
+                )
             )
             candidate = mods / ".modernfix.part.jar"
             candidate.write_bytes(
-                jarjar_library_only_mod_jar_bytes("modernfix", "0.5.0", "[0.5.0,0.6.0)")
-            )
-            parsed, issues = read_mod_metadata(mods)
-            self.assertTrue(
-                any(
-                    issue.get("type") == "jarjar_version_conflict"
-                    and issue.get("coordinate")
-                    == "io.github.llamalad7:mixinextras-forge"
-                    for issue in issues
+                jarjar_library_only_mod_jar_bytes(
+                    "modernfix", "0.5.0", "[0.5.0,0.6.0)"
                 )
             )
+            parsed, issues = read_mod_metadata(mods)
+            self.assertTrue(any(
+                issue.get("type") == "jarjar_version_conflict"
+                and issue.get("coordinate") == "io.github.llamalad7:mixinextras-forge"
+                for issue in issues
+            ))
             with self.assertRaisesRegex(ValueError, "no bundled version"):
                 _commit_mod_file(candidate, mods, "modernfix.jar", 790626, 9791665)
 
     def test_jarjar_library_without_mod_metadata_is_not_synthesized_as_a_mod(self):
         import io
-
         library = io.BytesIO()
         with zipfile.ZipFile(library, "w") as archive:
             archive.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
             archive.writestr("com/example/Library.class", b"\xca\xfe\xba\xbe")
         outer = io.BytesIO()
         with zipfile.ZipFile(outer, "w") as archive:
-            archive.writestr(
-                "META-INF/mods.toml",
-                'modLoader="javafml"\nloaderVersion="[47,)"\nlicense="MIT"\n[[mods]]\nmodId="parent"\nversion="1.0"\n',
-            )
+            archive.writestr("META-INF/mods.toml", 'modLoader="javafml"\nloaderVersion="[47,)"\nlicense="MIT"\n[[mods]]\nmodId="parent"\nversion="1.0"\n')
             archive.writestr("META-INF/jarjar/mixinextras.jar", library.getvalue())
-            archive.writestr(
-                "META-INF/jarjar/metadata.json",
-                json.dumps(
-                    {
-                        "jars": [
-                            {
-                                "identifier": {
-                                    "group": "io.github.llamalad7",
-                                    "artifact": "mixinextras-common",
-                                },
-                                "version": {
-                                    "range": "[0.4.1,0.5.0)",
-                                    "artifactVersion": "0.4.1",
-                                },
-                                "path": "META-INF/jarjar/mixinextras.jar",
-                            }
-                        ]
-                    }
-                ),
-            )
+            archive.writestr("META-INF/jarjar/metadata.json", json.dumps({
+                "jars": [{"identifier": {"group": "io.github.llamalad7", "artifact": "mixinextras-common"}, "version": {"range": "[0.4.1,0.5.0)", "artifactVersion": "0.4.1"}, "path": "META-INF/jarjar/mixinextras.jar"}]
+            }))
         with tempfile.TemporaryDirectory() as temp:
             jar = Path(temp) / "parent.jar"
             jar.write_bytes(outer.getvalue())
@@ -873,9 +693,7 @@ class DependencyResolutionTests(unittest.TestCase):
     def test_duplicate_standalone_mod_ids_are_still_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             mods = Path(temp)
-            (mods / "alpha.jar").write_bytes(
-                forge_mod_jar_bytes("duplicate", [], version="1.0")
-            )
+            (mods / "alpha.jar").write_bytes(forge_mod_jar_bytes("duplicate", [], version="1.0"))
             candidate = mods / ".beta.part.jar"
             candidate.write_bytes(forge_mod_jar_bytes("duplicate", [], version="2.0"))
             with self.assertRaisesRegex(ValueError, "duplicate mod ID 'duplicate'"):
@@ -885,14 +703,12 @@ class DependencyResolutionTests(unittest.TestCase):
         parent_url = "https://cdn.example/Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar"
         parent_metadata = curseforge_file(
             "Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar",
-            dependencies=[
-                {
-                    "modId": 1028211,
-                    "fileId": 8421542,
-                    "relationType": 3,
-                    "name": "Common Storage Lib",
-                }
-            ],
+            dependencies=[{
+                "modId": 1028211,
+                "fileId": 8421542,
+                "relationType": 3,
+                "name": "Common Storage Lib",
+            }],
         )
         dependency_metadata = curseforge_file(
             "common-storage-lib-neoforge-1.21.1-0.0.10.jar",
@@ -901,21 +717,17 @@ class DependencyResolutionTests(unittest.TestCase):
         )
         session = CurseForgeFileListSession(
             {9106214: parent_metadata, 8421542: dependency_metadata},
-            download_contents={
-                parent_url: forge_mod_jar_bytes(
-                    "ad_astra_giselle_addon",
-                    [{"modId": "common_storage_lib", "versionRange": "[0.0.1,)"}],
-                )
-            },
+            download_contents={parent_url: forge_mod_jar_bytes(
+                "ad_astra_giselle_addon",
+                [{"modId": "common_storage_lib", "versionRange": "[0.0.1,)"}],
+            )},
         )
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(MissingModDownloads) as error:
                 resolve_curseforge_mods(
                     manifest([{"projectID": 714958, "fileID": 9106214}]),
-                    Path(temp) / "mods",
-                    "test-key",
-                    session=session,
+                    Path(temp) / "mods", "test-key", session=session,
                     filter_report=report,
                 )
             self.assertIn("714958:9106214", str(error.exception))
@@ -930,9 +742,7 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertEqual(issue["file_id"], 8421542)
         self.assertEqual(len(session.downloads), 1)
 
-    def test_transitive_create_dependency_uses_embedded_library_and_resolves_other_children(
-        self,
-    ):
+    def test_transitive_create_dependency_uses_embedded_library_and_resolves_other_children(self):
         parent_name = "dependent-addon.jar"
         create_name = "create-1.20.1-6.0.8.jar"
         flywheel_name = "flywheel-forge-1.20.1.jar"
@@ -948,10 +758,8 @@ class DependencyResolutionTests(unittest.TestCase):
                 {"modId": "ponder", "versionRange": "[0.8,)"},
                 {"modId": "flywheel", "versionRange": "[1.0,)"},
             ],
-            embedded_mod_id="ponder",
-            embedded_version="1.0.91",
-            embedded_range="[0.8,)",
-            group="net.createmod.ponder",
+            embedded_mod_id="ponder", embedded_version="1.0.91",
+            embedded_range="[0.8,)", group="net.createmod.ponder",
             artifact="Ponder-Forge",
         )
         flywheel_archive = forge_mod_jar_bytes(
@@ -959,40 +767,18 @@ class DependencyResolutionTests(unittest.TestCase):
         )
         flywheel_api_archive = forge_mod_jar_bytes("flywheel_api", [])
         metadata = {
-            7715989: curseforge_file(
-                parent_name,
-                dependencies=[
-                    {
-                        "modId": 328085,
-                        "fileId": 7178761,
-                        "relationType": 3,
-                        "name": "Create",
-                    }
-                ],
-            ),
-            7178761: curseforge_file(
-                create_name,
-                dependencies=[
-                    {"modId": 555, "fileId": 505, "relationType": 3, "name": "Ponder"},
-                    {
-                        "modId": 666,
-                        "fileId": 606,
-                        "relationType": 3,
-                        "name": "Flywheel",
-                    },
-                ],
-            ),
-            606: curseforge_file(
-                flywheel_name,
-                dependencies=[
-                    {
-                        "modId": 777,
-                        "fileId": 707,
-                        "relationType": 3,
-                        "name": "Flywheel API",
-                    }
-                ],
-            ),
+            7715989: curseforge_file(parent_name, dependencies=[{
+                "modId": 328085, "fileId": 7178761, "relationType": 3,
+                "name": "Create",
+            }]),
+            7178761: curseforge_file(create_name, dependencies=[
+                {"modId": 555, "fileId": 505, "relationType": 3, "name": "Ponder"},
+                {"modId": 666, "fileId": 606, "relationType": 3, "name": "Flywheel"},
+            ]),
+            606: curseforge_file(flywheel_name, dependencies=[{
+                "modId": 777, "fileId": 707, "relationType": 3,
+                "name": "Flywheel API",
+            }]),
             707: curseforge_file(flywheel_api_name),
             505: curseforge_file("ponder.jar"),
         }
@@ -1014,9 +800,7 @@ class DependencyResolutionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             installed = resolve_curseforge_mods(
                 manifest([{"projectID": 1272015, "fileID": 7715989}]),
-                Path(temp) / "mods",
-                "test-key",
-                session=session,
+                Path(temp) / "mods", "test-key", session=session,
                 filter_report=report,
             )
         self.assertEqual(
@@ -1025,42 +809,27 @@ class DependencyResolutionTests(unittest.TestCase):
         )
         self.assertEqual(
             session.downloads,
-            [
-                urls[parent_name],
-                urls[create_name],
-                urls[flywheel_name],
-                urls[flywheel_api_name],
-            ],
+            [urls[parent_name], urls[create_name], urls[flywheel_name], urls[flywheel_api_name]],
         )
         self.assertFalse(any("ponder.jar" in url for url in session.downloads))
-        self.assertIn(
-            "328085:7178761",
-            {node["id"] for node in report["dependency_graph"]["nodes"]},
-        )
-        self.assertIn(
-            "777:707", {node["id"] for node in report["dependency_graph"]["nodes"]}
-        )
+        self.assertIn("328085:7178761", {
+            node["id"] for node in report["dependency_graph"]["nodes"]
+        })
+        self.assertIn("777:707", {
+            node["id"] for node in report["dependency_graph"]["nodes"]
+        })
 
-    def test_exact_manifest_pinned_create_file_is_not_upgraded_by_dependency_metadata(
-        self,
-    ):
+    def test_exact_manifest_pinned_create_file_is_not_upgraded_by_dependency_metadata(self):
         parent_name = "dependent-addon.jar"
         pinned_name = "create-1.20.1-6.0.8.jar"
         parent_url = f"https://cdn.example/{parent_name}"
         pinned_url = f"https://cdn.example/{pinned_name}"
         session = CurseForgeFileListSession(
             {
-                7715989: curseforge_file(
-                    parent_name,
-                    dependencies=[
-                        {
-                            "modId": 328085,
-                            "fileId": 9999999,
-                            "relationType": 3,
-                            "name": "Create",
-                        }
-                    ],
-                ),
+                7715989: curseforge_file(parent_name, dependencies=[{
+                    "modId": 328085, "fileId": 9999999, "relationType": 3,
+                    "name": "Create",
+                }]),
                 7178761: curseforge_file(pinned_name),
             },
             download_contents={
@@ -1070,15 +839,11 @@ class DependencyResolutionTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp:
             installed = resolve_curseforge_mods(
-                manifest(
-                    [
-                        {"projectID": 1272015, "fileID": 7715989},
-                        {"projectID": 328085, "fileID": 7178761},
-                    ]
-                ),
-                Path(temp) / "mods",
-                "test-key",
-                session=session,
+                manifest([
+                    {"projectID": 1272015, "fileID": 7715989},
+                    {"projectID": 328085, "fileID": 7178761},
+                ]),
+                Path(temp) / "mods", "test-key", session=session,
             )
         self.assertEqual({path.name for path in installed}, {parent_name, pinned_name})
         self.assertEqual(session.downloads, [parent_url, pinned_url])
@@ -1129,20 +894,22 @@ class DependencyResolutionTests(unittest.TestCase):
         for mod_id, record in files_by_mod.items():
             records = record if isinstance(record, list) else [record]
             project_id = records[0]["project_id"]
-            projects[mod_id] = [
-                {
-                    "id": project_id,
-                    "name": mod_id,
-                    "slug": mod_id,
-                }
-            ]
+            projects[mod_id] = [{
+                "id": project_id,
+                "name": mod_id,
+                "slug": mod_id,
+            }]
             files[project_id] = {
                 "listing": [item["metadata"] for item in records],
-                "metadata": {item["file_id"]: item["metadata"] for item in records},
+                "metadata": {
+                    item["file_id"]: item["metadata"]
+                    for item in records
+                },
             }
-            downloads.update(
-                {item["download_url"]: item["content"] for item in records}
-            )
+            downloads.update({
+                item["download_url"]: item["content"]
+                for item in records
+            })
         return ForgeDependencyDiscoverySession(projects, files, downloads)
 
     def test_discovers_and_recursively_installs_missing_forge_dependencies(self):
@@ -1289,18 +1056,8 @@ class DependencyResolutionTests(unittest.TestCase):
         )
         projects = {
             "ponder": [
-                {
-                    "id": 1461949,
-                    "name": "Ponderer",
-                    "slug": "ponderer",
-                    "downloadCount": 1000,
-                },
-                {
-                    "id": 555,
-                    "name": "Ponder Forge",
-                    "slug": "ponder-forge",
-                    "downloadCount": 1,
-                },
+                {"id": 1461949, "name": "Ponderer", "slug": "ponderer", "downloadCount": 1000},
+                {"id": 555, "name": "Ponder Forge", "slug": "ponder-forge", "downloadCount": 1},
             ],
         }
         files = {
@@ -1361,13 +1118,11 @@ class DependencyResolutionTests(unittest.TestCase):
             (mods / "alpha.jar").write_bytes(
                 forge_mod_jar_bytes(
                     "alpha",
-                    [
-                        {
-                            "modId": "optional_lib",
-                            "mandatory": False,
-                            "versionRange": "[1.0,)",
-                        }
-                    ],
+                    [{
+                        "modId": "optional_lib",
+                        "mandatory": False,
+                        "versionRange": "[1.0,)",
+                    }],
                 )
             )
             session = self._discovery_session({})
@@ -1411,9 +1166,7 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertFalse(session.calls)
         self.assertFalse(result["unresolved"])
 
-    def test_manifest_selected_dependency_file_wins_before_newer_curseforge_file_lookup(
-        self,
-    ):
+    def test_manifest_selected_dependency_file_wins_before_newer_curseforge_file_lookup(self):
         parent_name = "parent-mod-1.20.1.jar"
         gecko_name = "geckolib-forge-1.20.1-4.8.5.jar"
         parent_url = f"https://cdn.example/{parent_name}"
@@ -1440,12 +1193,10 @@ class DependencyResolutionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertLogs("barkly", level="INFO") as logs:
                 installed = resolve_curseforge_mods(
-                    manifest(
-                        [
-                            {"projectID": 1600514, "fileID": 9307053},
-                            {"projectID": 388172, "fileID": 9730442},
-                        ]
-                    ),
+                    manifest([
+                        {"projectID": 1600514, "fileID": 9307053},
+                        {"projectID": 388172, "fileID": 9730442},
+                    ]),
                     Path(temp) / "mods",
                     "test-key",
                     session=session,
@@ -1464,10 +1215,7 @@ class DependencyResolutionTests(unittest.TestCase):
             any("/mods/388172/files/9842853" in url for url, _ in session.calls)
         )
         self.assertTrue(
-            any(
-                "selected in the manifest as file 9730442" in line
-                for line in logs.output
-            )
+            any("selected in the manifest as file 9730442" in line for line in logs.output)
         )
 
     def test_commit_replaces_only_explicitly_authorized_dependency_provider(self):
@@ -1482,13 +1230,11 @@ class DependencyResolutionTests(unittest.TestCase):
                 forge_mod_jar_bytes("unrelated", [], version="1.0")
             )
             candidate = root / "geckolib-new.jar"
-            candidate.write_bytes(forge_mod_jar_bytes("geckolib", [], version="4.8.6"))
+            candidate.write_bytes(
+                forge_mod_jar_bytes("geckolib", [], version="4.8.6")
+            )
             installed = _commit_mod_file(
-                candidate,
-                mods,
-                "geckolib-new.jar",
-                388172,
-                9842853,
+                candidate, mods, "geckolib-new.jar", 388172, 9842853,
                 replace_mod_ids={"geckolib"},
             )
             self.assertTrue(installed.is_file())
@@ -1506,7 +1252,9 @@ class DependencyResolutionTests(unittest.TestCase):
                 forge_mod_jar_bytes("beta", [], version="1.0")
             )
             candidate = root / "beta-new.jar"
-            candidate.write_bytes(forge_mod_jar_bytes("beta", [], version="2.0"))
+            candidate.write_bytes(
+                forge_mod_jar_bytes("beta", [], version="2.0")
+            )
             with self.assertRaisesRegex(ValueError, "duplicate mod ID 'beta'"):
                 _commit_mod_file(
                     candidate,
@@ -1544,8 +1292,7 @@ class DependencyResolutionTests(unittest.TestCase):
             self.assertEqual(result["discovered"], [])
             self.assertEqual(result["successfully_downloaded"], [])
             policy_unresolved = [
-                item
-                for item in result["unresolved"]
+                item for item in result["unresolved"]
                 if item.get("status") == "not_in_manifest_dependency_graph"
             ]
             self.assertEqual(len(policy_unresolved), 1)
@@ -1602,9 +1349,7 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertTrue(result["unresolved"])
         self.assertFalse(session.downloads)
 
-    def test_existing_incompatible_pack_mod_is_preserved_without_search_or_download(
-        self,
-    ):
+    def test_existing_incompatible_pack_mod_is_preserved_without_search_or_download(self):
         beta = self._discovery_file(2, 202, "beta", version="2.1")
         session = self._discovery_session({"beta": beta})
         with tempfile.TemporaryDirectory() as temp:
@@ -1617,7 +1362,9 @@ class DependencyResolutionTests(unittest.TestCase):
                 )
             )
             original_beta = mods / "beta.jar"
-            original_beta.write_bytes(forge_mod_jar_bytes("beta", [], version="1.0"))
+            original_beta.write_bytes(
+                forge_mod_jar_bytes("beta", [], version="1.0")
+            )
             original_bytes = original_beta.read_bytes()
             result = resolve_missing_forge_dependencies(
                 mods,
@@ -1632,10 +1379,9 @@ class DependencyResolutionTests(unittest.TestCase):
                 {"alpha.jar", "beta.jar"},
             )
         self.assertFalse(result["unresolved"])
-        self.assertIn(
-            "manifest_pinned_version_preserved",
-            {item.get("status") for item in result["warnings"]},
-        )
+        self.assertIn("manifest_pinned_version_preserved", {
+            item.get("status") for item in result["warnings"]
+        })
         self.assertFalse(result["forge_validation"]["errors"])
         self.assertFalse(session.calls)
         self.assertFalse(session.downloads)
@@ -1658,17 +1404,14 @@ class DependencyResolutionTests(unittest.TestCase):
                 mods, "1.20.1", "47.4.28", "test-key", session=session
             )
             self.assertEqual(original.read_bytes(), original_bytes)
-            self.assertEqual(
-                {p.name for p in mods.glob("*.jar")}, {"parent.jar", "GeckoLib.jar"}
-            )
+            self.assertEqual({p.name for p in mods.glob("*.jar")}, {"parent.jar", "GeckoLib.jar"})
         self.assertFalse(session.calls)
         self.assertFalse(session.downloads)
         self.assertFalse(result["unresolved"])
         self.assertFalse(result["forge_validation"]["errors"])
-        self.assertIn(
-            "manifest_pinned_version_preserved",
-            {item.get("status") for item in result["warnings"]},
-        )
+        self.assertIn("manifest_pinned_version_preserved", {
+            item.get("status") for item in result["warnings"]
+        })
 
     def test_replaces_installed_dependency_when_version_range_is_not_satisfied(self):
         beta = self._discovery_file(2, 202, "beta", version="2.1")
@@ -1696,9 +1439,7 @@ class DependencyResolutionTests(unittest.TestCase):
             self.assertFalse(result["unresolved"])
             self.assertFalse(result["forge_validation"]["errors"])
             self.assertEqual(
-                result["forge_validation"]["required_dependencies"][0][
-                    "installed_version"
-                ],
+                result["forge_validation"]["required_dependencies"][0]["installed_version"],
                 "2.1",
             )
             self.assertIn("beta.jar", {path.name for path in mods.glob("*.jar")})
@@ -1771,21 +1512,14 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertTrue(result["unresolved"][0]["detail"])
 
     def test_recursively_installs_required_dependencies_once(self):
-        session = DependencySession(
-            {
-                101: curseforge_file(
-                    "alpha.jar",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "fileId": 202,
-                            "relationType": 3,
-                        }
-                    ],
-                ),
-                202: curseforge_file("beta.jar"),
-            }
-        )
+        session = DependencySession({
+            101: curseforge_file("alpha.jar", dependencies=[{
+                "modId": 2,
+                "fileId": 202,
+                "relationType": 3,
+            }]),
+            202: curseforge_file("beta.jar"),
+        })
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             installed = resolve_curseforge_mods(
@@ -1806,13 +1540,11 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertEqual(len(session.downloads), 2)
         self.assertEqual(
             report["dependency_graph"]["edges"],
-            [
-                {
-                    "from": "1:101",
-                    "to": "2:202",
-                    "relation": "required",
-                }
-            ],
+            [{
+                "from": "1:101",
+                "to": "2:202",
+                "relation": "required",
+            }],
         )
         self.assertEqual(
             {node["id"] for node in report["dependency_graph"]["nodes"]},
@@ -1820,21 +1552,14 @@ class DependencyResolutionTests(unittest.TestCase):
         )
 
     def test_optional_dependencies_are_reported_but_not_installed(self):
-        session = DependencySession(
-            {
-                101: curseforge_file(
-                    "alpha.jar",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "fileId": 202,
-                            "relationType": 2,
-                        }
-                    ],
-                ),
-                202: curseforge_file("optional.jar"),
-            }
-        )
+        session = DependencySession({
+            101: curseforge_file("alpha.jar", dependencies=[{
+                "modId": 2,
+                "fileId": 202,
+                "relationType": 2,
+            }]),
+            202: curseforge_file("optional.jar"),
+        })
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             installed = resolve_curseforge_mods(
@@ -1852,30 +1577,18 @@ class DependencyResolutionTests(unittest.TestCase):
         )
 
     def test_required_dependency_cycle_is_detected_without_duplicate_downloads(self):
-        session = DependencySession(
-            {
-                101: curseforge_file(
-                    "alpha.jar",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "fileId": 202,
-                            "relationType": 3,
-                        }
-                    ],
-                ),
-                202: curseforge_file(
-                    "beta.jar",
-                    dependencies=[
-                        {
-                            "modId": 1,
-                            "fileId": 101,
-                            "relationType": 3,
-                        }
-                    ],
-                ),
-            }
-        )
+        session = DependencySession({
+            101: curseforge_file("alpha.jar", dependencies=[{
+                "modId": 2,
+                "fileId": 202,
+                "relationType": 3,
+            }]),
+            202: curseforge_file("beta.jar", dependencies=[{
+                "modId": 1,
+                "fileId": 101,
+                "relationType": 3,
+            }]),
+        })
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             installed = resolve_curseforge_mods(
@@ -1895,22 +1608,18 @@ class DependencyResolutionTests(unittest.TestCase):
             "fileId": 303,
             "relationType": 3,
         }
-        session = DependencySession(
-            {
-                101: curseforge_file("alpha.jar", dependencies=[dependency]),
-                202: curseforge_file("gamma.jar", dependencies=[dependency]),
-                303: curseforge_file("shared.jar"),
-            }
-        )
+        session = DependencySession({
+            101: curseforge_file("alpha.jar", dependencies=[dependency]),
+            202: curseforge_file("gamma.jar", dependencies=[dependency]),
+            303: curseforge_file("shared.jar"),
+        })
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             installed = resolve_curseforge_mods(
-                manifest(
-                    [
-                        {"projectID": 1, "fileID": 101},
-                        {"projectID": 2, "fileID": 202},
-                    ]
-                ),
+                manifest([
+                    {"projectID": 1, "fileID": 101},
+                    {"projectID": 2, "fileID": 202},
+                ]),
                 Path(temp) / "mods",
                 "test-key",
                 session=session,
@@ -1926,23 +1635,19 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertEqual(set(shared["required_by"]), {"1:101", "2:202"})
 
     def test_client_only_mod_does_not_expand_its_dependency_chain(self):
-        session = DependencySession(
-            {
-                101: curseforge_file(
-                    "client.jar",
-                    clientSide="required",
-                    serverSide="unsupported",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "fileId": 202,
-                            "relationType": 3,
-                        }
-                    ],
-                ),
-                202: curseforge_file("client-helper.jar"),
-            }
-        )
+        session = DependencySession({
+            101: curseforge_file(
+                "client.jar",
+                clientSide="required",
+                serverSide="unsupported",
+                dependencies=[{
+                    "modId": 2,
+                    "fileId": 202,
+                    "relationType": 3,
+                }],
+            ),
+            202: curseforge_file("client-helper.jar"),
+        })
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             installed = resolve_curseforge_mods(
@@ -1954,31 +1659,22 @@ class DependencyResolutionTests(unittest.TestCase):
             )
         self.assertEqual(installed, [])
         self.assertEqual(session.downloads, ["https://cdn.example/client.jar"])
-        self.assertEqual(
-            report["dependency_graph"]["nodes"][0]["status"], "skipped_client_only"
-        )
+        self.assertEqual(report["dependency_graph"]["nodes"][0]["status"], "skipped_client_only")
         self.assertTrue(report["mod_compatibility_decisions"][0]["archive_sha256"])
 
     def test_missing_required_dependency_blocks_resolution(self):
-        session = DependencySession(
-            {
-                101: curseforge_file(
-                    "alpha.jar",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "fileId": 202,
-                            "relationType": 3,
-                        }
-                    ],
-                ),
-                202: {
-                    "fileName": "missing.jar",
-                    "downloadUrl": None,
-                    "serverSide": "required",
-                },
-            }
-        )
+        session = DependencySession({
+            101: curseforge_file("alpha.jar", dependencies=[{
+                "modId": 2,
+                "fileId": 202,
+                "relationType": 3,
+            }]),
+            202: {
+                "fileName": "missing.jar",
+                "downloadUrl": None,
+                "serverSide": "required",
+            },
+        })
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(MissingModDownloads) as error:
@@ -1993,25 +1689,18 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertEqual(len(report["dependency_issues"]), 1)
 
     def test_incompatible_required_dependency_file_blocks_resolution(self):
-        session = DependencySession(
-            {
-                101: curseforge_file(
-                    "alpha.jar",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "fileId": 202,
-                            "relationType": 3,
-                        }
-                    ],
-                ),
-                202: curseforge_file(
-                    "beta.jar",
-                    gameVersions=["1.19.4", "Forge"],
-                    modLoaderType=1,
-                ),
-            }
-        )
+        session = DependencySession({
+            101: curseforge_file("alpha.jar", dependencies=[{
+                "modId": 2,
+                "fileId": 202,
+                "relationType": 3,
+            }]),
+            202: curseforge_file(
+                "beta.jar",
+                gameVersions=["1.19.4", "Forge"],
+                modLoaderType=1,
+            ),
+        })
         report = {}
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(MissingModDownloads):
@@ -2022,9 +1711,7 @@ class DependencyResolutionTests(unittest.TestCase):
                     session=session,
                     filter_report=report,
                 )
-        self.assertEqual(
-            report["dependency_graph"]["nodes"][1]["status"], "incompatible"
-        )
+        self.assertEqual(report["dependency_graph"]["nodes"][1]["status"], "incompatible")
         self.assertEqual(len(session.downloads), 1)
 
     def test_dependency_file_search_paginates_and_normalizes_version_tags(self):
@@ -2041,30 +1728,21 @@ class DependencyResolutionTests(unittest.TestCase):
             }
             for index in range(50)
         ]
-        files.append(
-            {
-                "id": 3999,
-                "fileName": "newest.jar",
-                "downloadUrl": "https://cdn.example/newest.jar",
-                "gameVersions": ["Minecraft 1.20.1", "Forge"],
-                "modLoaderType": "1",
-                "releaseType": 1,
-                "fileDate": "2025-01-01",
-                "serverSide": "required",
-            }
-        )
+        files.append({
+            "id": 3999,
+            "fileName": "newest.jar",
+            "downloadUrl": "https://cdn.example/newest.jar",
+            "gameVersions": ["Minecraft 1.20.1", "Forge"],
+            "modLoaderType": "1",
+            "releaseType": 1,
+            "fileDate": "2025-01-01",
+            "serverSide": "required",
+        })
         session = CurseForgeFileListSession(
-            {
-                101: curseforge_file(
-                    "alpha.jar",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "relationType": 3,
-                        }
-                    ],
-                )
-            },
+            {101: curseforge_file("alpha.jar", dependencies=[{
+                "modId": 2,
+                "relationType": 3,
+            }])},
             project_files={2: files},
             filtered_files={2: files},
         )
@@ -2087,9 +1765,7 @@ class DependencyResolutionTests(unittest.TestCase):
             if url.endswith("/mods/2/files")
         ]
         self.assertEqual([call["index"] for call in file_list_calls], [0, 50])
-        self.assertTrue(
-            all(call["gameVersion"] == "1.20.1" for call in file_list_calls)
-        )
+        self.assertTrue(all(call["gameVersion"] == "1.20.1" for call in file_list_calls))
         self.assertTrue(all(call["modLoaderType"] == 1 for call in file_list_calls))
 
     def test_filtered_file_result_with_sparse_metadata_is_accepted(self):
@@ -2101,15 +1777,10 @@ class DependencyResolutionTests(unittest.TestCase):
         }
         session = CurseForgeFileListSession(
             {
-                101: curseforge_file(
-                    "alpha.jar",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "relationType": 3,
-                        }
-                    ],
-                ),
+                101: curseforge_file("alpha.jar", dependencies=[{
+                    "modId": 2,
+                    "relationType": 3,
+                }]),
             },
             project_files={2: []},
             filtered_files={2: [sparse_file]},
@@ -2126,18 +1797,11 @@ class DependencyResolutionTests(unittest.TestCase):
             {"alpha.jar", "dependency.jar"},
         )
 
-    def test_incompatible_curseforge_dependency_reports_name_relation_and_versions(
-        self,
-    ):
-        parent = curseforge_file(
-            "Ad-Astra-Giselle-Addon.jar",
-            dependencies=[
-                {
-                    "modId": 1028211,
-                    "relationType": 3,
-                }
-            ],
-        )
+    def test_incompatible_curseforge_dependency_reports_name_relation_and_versions(self):
+        parent = curseforge_file("Ad-Astra-Giselle-Addon.jar", dependencies=[{
+            "modId": 1028211,
+            "relationType": 3,
+        }])
         common_storage_files = [
             {
                 "id": 8421542,
@@ -2199,24 +1863,18 @@ class DependencyResolutionTests(unittest.TestCase):
             issue["availability"]["modloaders"],
             ["Fabric", "NeoForge"],
         )
-        self.assertEqual(
-            session.downloads, ["https://cdn.example/Ad-Astra-Giselle-Addon.jar"]
-        )
+        self.assertEqual(session.downloads, ["https://cdn.example/Ad-Astra-Giselle-Addon.jar"])
 
-    def test_exact_ad_astra_giselle_file_ignores_common_storage_lib_when_toml_omits_it(
-        self,
-    ):
+    def test_exact_ad_astra_giselle_file_ignores_common_storage_lib_when_toml_omits_it(self):
         """CurseForge's project relation must not override this exact JAR's metadata."""
         parent_url = "https://cdn.example/Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar"
         parent = curseforge_file(
             "Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar",
-            dependencies=[
-                {
-                    "modId": 1028211,
-                    "relationType": 3,
-                    "name": "Common Storage Lib",
-                }
-            ],
+            dependencies=[{
+                "modId": 1028211,
+                "relationType": 3,
+                "name": "Common Storage Lib",
+            }],
         )
         # Synthetic fixture reproduces the observed selected-file metadata shape:
         # valid Forge mods.toml, with only Minecraft and Forge dependencies.
@@ -2229,21 +1887,15 @@ class DependencyResolutionTests(unittest.TestCase):
         )
         session = CurseForgeFileListSession(
             {9106214: parent},
-            projects={
-                1028211: {"name": "Common Storage Lib", "slug": "common-storage-lib"}
-            },
+            projects={1028211: {"name": "Common Storage Lib", "slug": "common-storage-lib"}},
             # If the resolver wrongly queues the project, this compatible test
             # candidate would be looked up/downloaded. Correct behavior does neither.
-            project_files={
-                1028211: [
-                    {
-                        "id": 8421542,
-                        "fileName": "common-storage-lib-forge-1.20.1.jar",
-                        "gameVersions": ["1.20.1", "Forge"],
-                        "modLoaderType": 1,
-                    }
-                ]
-            },
+            project_files={1028211: [{
+                "id": 8421542,
+                "fileName": "common-storage-lib-forge-1.20.1.jar",
+                "gameVersions": ["1.20.1", "Forge"],
+                "modLoaderType": 1,
+            }]},
             download_contents={parent_url: parent_archive},
         )
         report = {}
@@ -2255,10 +1907,9 @@ class DependencyResolutionTests(unittest.TestCase):
                 session=session,
                 filter_report=report,
             )
-        self.assertEqual(
-            [path.name for path in installed],
-            ["Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar"],
-        )
+        self.assertEqual([path.name for path in installed], [
+            "Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar"
+        ])
         self.assertEqual(session.downloads, [parent_url])
         discrepancies = report["dependency_metadata_discrepancies"]
         self.assertEqual(len(discrepancies), 1)
@@ -2268,38 +1919,27 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertEqual(discrepancy["curseforge_metadata"]["relation"], "required")
         self.assertFalse(discrepancy["jar_metadata"]["declared_required"])
         self.assertEqual(discrepancy["status"], "ignored_not_declared_by_selected_file")
-        edge = next(
-            edge
-            for edge in report["dependency_graph"]["edges"]
-            if edge.get("from") == "714958:9106214"
-            and edge.get("to", "").startswith("1028211:")
-        )
+        edge = next(edge for edge in report["dependency_graph"]["edges"]
+                    if edge.get("from") == "714958:9106214"
+                    and edge.get("to", "").startswith("1028211:"))
         self.assertEqual(edge["resolution"], "not_required_by_selected_file")
-        self.assertEqual(
-            edge["sources"],
-            ["curseforge_file_metadata", "jar_mods_toml", "jarjar_metadata"],
-        )
-        self.assertFalse(
-            discrepancy["jar_metadata"]["jarjar_metadata"]["matching_provider_found"]
-        )
+        self.assertEqual(edge["sources"], [
+            "curseforge_file_metadata", "jar_mods_toml", "jarjar_metadata"
+        ])
+        self.assertFalse(discrepancy["jar_metadata"]["jarjar_metadata"]["matching_provider_found"])
 
-    def test_exact_ad_astra_giselle_file_embedded_common_storage_lib_satisfies_edge(
-        self,
-    ):
+    def test_exact_ad_astra_giselle_file_embedded_common_storage_lib_satisfies_edge(self):
         parent_url = "https://cdn.example/Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar"
         parent = curseforge_file(
             "Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar",
-            dependencies=[
-                {
-                    "modId": 1028211,
-                    "relationType": 3,
-                    "name": "Common Storage Lib",
-                }
-            ],
+            dependencies=[{
+                "modId": 1028211,
+                "relationType": 3,
+                "name": "Common Storage Lib",
+            }],
         )
         parent_archive = jarjar_mod_jar_bytes(
-            "ad_astra_giselle_addon",
-            [],
+            "ad_astra_giselle_addon", [],
             embedded_mod_id="common_storage_lib",
             embedded_version="0.0.10",
             embedded_range="[0.0.10,0.1.0)",
@@ -2308,9 +1948,7 @@ class DependencyResolutionTests(unittest.TestCase):
         )
         session = CurseForgeFileListSession(
             {9106214: parent},
-            projects={
-                1028211: {"name": "Common Storage Lib", "slug": "common-storage-lib"}
-            },
+            projects={1028211: {"name": "Common Storage Lib", "slug": "common-storage-lib"}},
             download_contents={parent_url: parent_archive},
         )
         report = {}
@@ -2322,10 +1960,9 @@ class DependencyResolutionTests(unittest.TestCase):
                 session=session,
                 filter_report=report,
             )
-        self.assertEqual(
-            [path.name for path in installed],
-            ["Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar"],
-        )
+        self.assertEqual([path.name for path in installed], [
+            "Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar"
+        ])
         self.assertEqual(session.downloads, [parent_url])
         provider = report["embedded_dependency_providers"][0]
         self.assertEqual(provider["dependency_project_id"], 1028211)
@@ -2334,9 +1971,7 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertEqual(provider["status"], "satisfied")
         self.assertFalse(report.get("dependency_metadata_discrepancies"))
 
-    def test_curseforge_relation_still_blocks_when_selected_jar_declares_dependency(
-        self,
-    ):
+    def test_curseforge_relation_still_blocks_when_selected_jar_declares_dependency(self):
         parent_url = "https://cdn.example/Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar"
         parent = curseforge_file(
             "Ad-Astra-Giselle-Addon-forge-1.20.1-6.27.jar",
@@ -2345,14 +1980,12 @@ class DependencyResolutionTests(unittest.TestCase):
         session = CurseForgeFileListSession(
             {9106214: parent},
             project_files={
-                1028211: [
-                    {
-                        "id": 8421542,
-                        "fileName": "common-storage-lib-neoforge-1.21.1.jar",
-                        "gameVersions": ["1.21.1", "NeoForge"],
-                        "modLoaderType": 6,
-                    }
-                ],
+                1028211: [{
+                    "id": 8421542,
+                    "fileName": "common-storage-lib-neoforge-1.21.1.jar",
+                    "gameVersions": ["1.21.1", "NeoForge"],
+                    "modLoaderType": 6,
+                }],
             },
             filtered_files={1028211: []},
             projects={
@@ -2383,15 +2016,10 @@ class DependencyResolutionTests(unittest.TestCase):
     def test_dependency_file_lookup_failure_is_not_reported_as_unavailable(self):
         session = CurseForgeFileListSession(
             {
-                101: curseforge_file(
-                    "alpha.jar",
-                    dependencies=[
-                        {
-                            "modId": 2,
-                            "relationType": 3,
-                        }
-                    ],
-                ),
+                101: curseforge_file("alpha.jar", dependencies=[{
+                    "modId": 2,
+                    "relationType": 3,
+                }]),
             },
             projects={2: {"name": "Dependency Project"}},
             fail_file_list=True,
@@ -2475,25 +2103,21 @@ class DependencyResolutionTests(unittest.TestCase):
             with zipfile.ZipFile(archive_path, "w") as archive:
                 archive.writestr(
                     "manifest.json",
-                    json.dumps(
-                        {
-                            "manifestType": "minecraftModpack",
-                            "manifestVersion": 1,
-                            "name": "Dependency Test Server",
-                            "version": "1.0",
-                            "minecraft": {
-                                "version": "1.20.1",
-                                "modLoaders": [
-                                    {
-                                        "id": "forge-47.4.28",
-                                        "primary": True,
-                                    }
-                                ],
-                            },
-                            "files": [],
-                            "overrides": "overrides",
-                        }
-                    ),
+                    json.dumps({
+                        "manifestType": "minecraftModpack",
+                        "manifestVersion": 1,
+                        "name": "Dependency Test Server",
+                        "version": "1.0",
+                        "minecraft": {
+                            "version": "1.20.1",
+                            "modLoaders": [{
+                                "id": "forge-47.4.28",
+                                "primary": True,
+                            }],
+                        },
+                        "files": [],
+                        "overrides": "overrides",
+                    }),
                 )
                 archive.writestr("overrides/config/server.toml", "enabled=true")
             destination = root / "server"
@@ -2524,9 +2148,7 @@ class DependencyResolutionTests(unittest.TestCase):
                     "unresolved": [],
                 },
             ):
-                with self.assertRaisesRegex(
-                    RuntimeError, "dependency validation is incomplete"
-                ):
+                with self.assertRaisesRegex(RuntimeError, "dependency validation is incomplete"):
                     install_curseforge_server_pack(
                         archive_path,
                         destination,
@@ -2557,16 +2179,12 @@ class DependencyResolutionTests(unittest.TestCase):
 
     def test_eula_requirement_and_timeout_are_distinguished(self):
         self.assertEqual(
-            classify_startup_output(
-                ["You need to agree to the EULA in order to run the server."], 1
-            ),
+            classify_startup_output(["You need to agree to the EULA in order to run the server."], 1),
             "eula_required",
         )
         self.assertEqual(classify_startup_output([], None, timed_out=True), "timeout")
         self.assertEqual(classify_startup_output(["Exiting"], 0), "unexpected_exit")
-        self.assertEqual(
-            classify_startup_output(["Fatal error"], 1), "unexpected_crash"
-        )
+        self.assertEqual(classify_startup_output(["Fatal error"], 1), "unexpected_crash")
 
     def test_startup_timeout_keeps_live_process_running_and_reports_snapshot(self):
         from io import StringIO
@@ -2585,9 +2203,7 @@ class DependencyResolutionTests(unittest.TestCase):
                 return self.returncode
 
             def wait(self, timeout=None):
-                raise AssertionError(
-                    "A live startup-timeout process must not be waited on or stopped"
-                )
+                raise AssertionError("A live startup-timeout process must not be waited on or stopped")
 
             def terminate(self):
                 self.terminated = True
@@ -2599,9 +2215,7 @@ class DependencyResolutionTests(unittest.TestCase):
             server_dir = Path(temp)
             (server_dir / "server.jar").touch()
             process = FakeProcess()
-            with patch(
-                "installer.server_controller.subprocess.Popen", return_value=process
-            ):
+            with patch("installer.server_controller.subprocess.Popen", return_value=process):
                 report = validate_server_startup(
                     server_dir, "java.exe", timeout=0.03, shutdown_timeout=0.03
                 )
@@ -2609,9 +2223,7 @@ class DependencyResolutionTests(unittest.TestCase):
         self.assertTrue(report["process_alive"])
         self.assertTrue(report["process_alive_at_timeout"])
         self.assertEqual(report["process_id"], 4242)
-        self.assertTrue(
-            report["output_complete"]
-        )  # Fake stdout is finite even though process remains alive.
+        self.assertTrue(report["output_complete"])  # Fake stdout is finite even though process remains alive.
         self.assertEqual(report["cleanup_action"], "left_running_after_timeout")
         self.assertIs(report["_process"], process)
         self.assertIsNotNone(report["_output_buffer"])
@@ -2640,8 +2252,7 @@ class DependencyResolutionTests(unittest.TestCase):
     def test_fatal_initialization_error_has_distinct_startup_classification(self):
         self.assertEqual(
             classify_startup_output(
-                ["Failed to start the Minecraft server", "Datapack validation failed"],
-                1,
+                ["Failed to start the Minecraft server", "Datapack validation failed"], 1
             ),
             "fatal_initialization_error",
         )
@@ -2698,15 +2309,7 @@ class DependencyResolutionTests(unittest.TestCase):
     def test_forge_memory_arguments_are_not_duplicated(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            args = (
-                root
-                / "libraries"
-                / "net"
-                / "minecraftforge"
-                / "forge"
-                / "47"
-                / "win_args.txt"
-            )
+            args = root / "libraries" / "net" / "minecraftforge" / "forge" / "47" / "win_args.txt"
             args.parent.mkdir(parents=True)
             args.touch()
             (root / "user_jvm_args.txt").write_text("-Xms2048M\n-Xmx4096M\n")

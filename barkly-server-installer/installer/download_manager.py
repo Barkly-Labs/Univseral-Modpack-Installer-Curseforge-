@@ -26,6 +26,7 @@ from .resource_pack_manager import (
     install_resource_pack,
 )
 
+
 LOGGER = logging.getLogger("barkly")
 INCOMPLETE_SUFFIXES = (".crdownload", ".part", ".tmp", ".download")
 DOWNLOAD_KINDS = {"jar", "server_zip", "resource_pack_zip"}
@@ -170,9 +171,7 @@ class DownloadJob:
 
 
 def _is_retryable(exc: Exception) -> bool:
-    if isinstance(
-        exc, (requests.Timeout, requests.ConnectionError, ConnectionError, TimeoutError)
-    ):
+    if isinstance(exc, (requests.Timeout, requests.ConnectionError, ConnectionError, TimeoutError)):
         return True
     return (
         isinstance(exc, requests.HTTPError)
@@ -193,26 +192,17 @@ def playwright_status() -> tuple[bool, str]:
     except (OSError, RuntimeError, PlaywrightError) as exc:
         return False, f"Playwright Chromium could not be located: {exc}"
     if not executable.is_file():
-        return (
-            False,
-            "Playwright is installed, but Chromium is not. Use Set up Browser.",
-        )
+        return False, "Playwright is installed, but Chromium is not. Use Set up Browser."
     return True, "Playwright Chromium is ready."
 
 
-def setup_playwright(
-    python_executable: str | Path, requirements: str | Path | None = None
-):
+def setup_playwright(python_executable: str | Path, requirements: str | Path | None = None):
     python = str(python_executable)
     if importlib.util.find_spec("playwright") is None:
         if requirements is not None and Path(requirements).is_file():
-            subprocess.check_call(
-                [python, "-m", "pip", "install", "-r", str(requirements)]
-            )
+            subprocess.check_call([python, "-m", "pip", "install", "-r", str(requirements)])
         else:
-            subprocess.check_call(
-                [python, "-m", "pip", "install", "playwright>=1.50,<2"]
-            )
+            subprocess.check_call([python, "-m", "pip", "install", "playwright>=1.50,<2"])
     subprocess.check_call([python, "-m", "playwright", "install", "chromium"])
 
 
@@ -283,13 +273,9 @@ def _click_curseforge_file_download(
             try:
                 details = candidate.evaluate(inspect_card, expected)
             except Exception as exc:
-                LOGGER.debug(
-                    "Could not verify CurseForge Download button's file card: %s", exc
-                )
+                LOGGER.debug("Could not verify CurseForge Download button's file card: %s", exc)
                 continue
-            if not isinstance(details, dict) or not details.get(
-                "belongsToRequestedFile"
-            ):
+            if not isinstance(details, dict) or not details.get("belongsToRequestedFile"):
                 continue
 
             background = str(details.get("backgroundColor") or "")
@@ -300,27 +286,19 @@ def _click_curseforge_file_download(
             )
             if match:
                 red, green, blue = (int(value) for value in match.groups())
-                if (
-                    red >= 180
-                    and 55 <= green <= 190
-                    and blue <= 100
-                    and red > green * 1.15
-                ):
+                if red >= 180 and 55 <= green <= 190 and blue <= 100 and red > green * 1.15:
                     continue
             candidate.click(timeout=5_000)
             LOGGER.info(
                 "Automatically clicked the per-file CurseForge Download control "
-                "for file ID %s (%s).",
-                file_id,
-                expected_filename,
+                "for file ID %s (%s).", file_id, expected_filename
             )
             return True
 
     LOGGER.info(
         "No Download control was verified inside the requested CurseForge file card "
         "(file ID %s, filename %s); no generic project CTA was clicked.",
-        file_id,
-        expected_filename,
+        file_id, expected_filename,
     )
     return False
 
@@ -331,9 +309,9 @@ def _filename_matches(actual: str, expected: str) -> bool:
     path = Path(expected)
     prefix = f"{path.stem} ("
     suffix = f"){path.suffix}"
-    if not actual.casefold().startswith(
-        prefix.casefold()
-    ) or not actual.casefold().endswith(suffix.casefold()):
+    if not actual.casefold().startswith(prefix.casefold()) or not actual.casefold().endswith(
+        suffix.casefold()
+    ):
         return False
     duplicate_number = actual[len(prefix) : -len(suffix)]
     return duplicate_number.isdecimal()
@@ -346,15 +324,12 @@ def is_internal_cached_filename(
     if project_id is None or file_id is None:
         return False
     name = Path(filename).name
-    return (
-        re.fullmatch(
-            rf"\.{re.escape(str(project_id))}-{re.escape(str(file_id))}\."
-            rf"[0-9a-f]{{32}}\.cached\.jar",
-            name,
-            flags=re.IGNORECASE,
-        )
-        is not None
-    )
+    return re.fullmatch(
+        rf"\.{re.escape(str(project_id))}-{re.escape(str(file_id))}\."
+        rf"[0-9a-f]{{32}}\.cached\.jar",
+        name,
+        flags=re.IGNORECASE,
+    ) is not None
 
 
 def is_generated_browser_filename(
@@ -383,7 +358,9 @@ def _filename_mismatch_has_metadata(request: DownloadRequest, filename: str) -> 
         return True
     return bool(
         request.expected_size
-        and is_generated_browser_filename(filename, request.project_id, request.file_id)
+        and is_generated_browser_filename(
+            filename, request.project_id, request.file_id
+        )
     )
 
 
@@ -403,12 +380,7 @@ def _response_filename(headers, final_url: str, fallback: str) -> str:
 def _url_allowed(url: str, allowed_hosts: tuple[str, ...] = ()) -> bool:
     parsed = urlsplit(url)
     host = (parsed.hostname or "").casefold()
-    if (
-        parsed.scheme.casefold() != "https"
-        or not host
-        or parsed.username
-        or parsed.password
-    ):
+    if parsed.scheme.casefold() != "https" or not host or parsed.username or parsed.password:
         return False
     if not allowed_hosts:
         return True
@@ -457,9 +429,7 @@ def validate_download(
     if actual_size <= 0:
         raise ValueError(f"Downloaded file is empty: {archive.name}")
     filename = actual_filename if actual_filename is not None else archive.name
-    if request.expected_filename and not _filename_matches(
-        filename, request.expected_filename
-    ):
+    if request.expected_filename and not _filename_matches(filename, request.expected_filename):
         identity = (
             f"CurseForge project {request.project_id}, file {request.file_id}: "
             if request.project_id is not None and request.file_id is not None
@@ -541,9 +511,7 @@ def _hash_file(path: Path, algorithm: str) -> str:
     return digest.hexdigest()
 
 
-def _choose_target(
-    directory: Path, filename: str, request: DownloadRequest, source: Path
-):
+def _choose_target(directory: Path, filename: str, request: DownloadRequest, source: Path):
     target = directory / filename
     if not target.exists():
         return target, False
@@ -580,9 +548,7 @@ class DownloadManager:
         browser_capture: Callable | None = None,
     ):
         if max_workers < 1 or retries < 0 or browser_timeout <= 0:
-            raise ValueError(
-                "Download manager worker, retry, and timeout settings are invalid."
-            )
+            raise ValueError("Download manager worker, retry, and timeout settings are invalid.")
         self.download_dir = Path(download_dir).expanduser()
         self.download_dir.mkdir(parents=True, exist_ok=True)
         self.on_update = on_update
@@ -603,14 +569,9 @@ class DownloadManager:
         new_directory = Path(download_dir).expanduser()
         new_directory.mkdir(parents=True, exist_ok=True)
         with self._lock:
-            if any(
-                job.status
-                in {"queued", "downloading", "waiting_for_user", "paused", "retrying"}
-                for job in self._jobs.values()
-            ):
-                raise RuntimeError(
-                    "Cannot change the Downloads folder while jobs are active."
-                )
+            if any(job.status in {"queued", "downloading", "waiting_for_user", "paused", "retrying"}
+                   for job in self._jobs.values()):
+                raise RuntimeError("Cannot change the Downloads folder while jobs are active.")
             self.download_dir = new_directory
 
     def jobs(self) -> list[dict]:
@@ -630,9 +591,7 @@ class DownloadManager:
             try:
                 self.on_update(job.snapshot())
             except Exception:
-                LOGGER.exception(
-                    "Download queue UI update failed for job %s.", job.job_id
-                )
+                LOGGER.exception("Download queue UI update failed for job %s.", job.job_id)
 
     def _validate_request(self, request: DownloadRequest):
         if request.kind not in DOWNLOAD_KINDS:
@@ -649,9 +608,7 @@ class DownloadManager:
         if not isinstance(request.allow_generated_filename, bool):
             raise ValueError("allow_generated_filename must be a boolean.")
         if bool(request.project_id) != bool(request.file_id):
-            raise ValueError(
-                "CurseForge downloads require both project ID and file ID."
-            )
+            raise ValueError("CurseForge downloads require both project ID and file ID.")
         if request.project_id is not None and request.project_id < 1:
             raise ValueError("CurseForge project ID must be positive.")
         if request.file_id is not None and request.file_id < 1:
@@ -672,12 +629,7 @@ class DownloadManager:
             previous_id = self._deduplicated.get(key)
             if previous_id:
                 previous = self._jobs[previous_id]
-                if previous.status not in {
-                    "failed",
-                    "cancelled",
-                    "installed",
-                    "validated",
-                }:
+                if previous.status not in {"failed", "cancelled", "installed", "validated"}:
                     return previous
                 if (
                     previous.status in {"installed", "validated"}
@@ -718,12 +670,8 @@ class DownloadManager:
                 result = Path(job.operation(job)).resolve()
                 job.check_control()
                 if not result.is_file():
-                    raise ValueError(
-                        f"Download operation did not produce a file: {result}"
-                    )
-                final_status = (
-                    "validated" if job.request.kind == "server_zip" else "installed"
-                )
+                    raise ValueError(f"Download operation did not produce a file: {result}")
+                final_status = "validated" if job.request.kind == "server_zip" else "installed"
                 job.update(
                     status=final_status,
                     progress=100,
@@ -753,11 +701,7 @@ class DownloadManager:
                     continue
                 job.update(
                     status="failed",
-                    validation=(
-                        "Rejected"
-                        if isinstance(exc, ValueError)
-                        else job.validation_result
-                    ),
+                    validation="Rejected" if isinstance(exc, ValueError) else job.validation_result,
                     error=str(exc),
                 )
                 self._emit(job)
@@ -787,9 +731,7 @@ class DownloadManager:
         job.cancel_event.set()
         job.pause_event.set()
         if job.future is not None and job.future.cancel():
-            job.update(
-                status="cancelled", error="Download was cancelled before it started."
-            )
+            job.update(status="cancelled", error="Download was cancelled before it started.")
         self._emit(job)
 
     def cancel_active(self):
@@ -797,8 +739,9 @@ class DownloadManager:
             active = [
                 job.job_id
                 for job in self._jobs.values()
-                if job.status
-                in {"queued", "downloading", "waiting_for_user", "paused", "retrying"}
+                if job.status in {
+                    "queued", "downloading", "waiting_for_user", "paused", "retrying"
+                }
             ]
         for job_id in active:
             self.cancel(job_id)
@@ -855,22 +798,16 @@ class DownloadManager:
             # filename placement). A valid cached archive must survive a policy
             # conflict so a later installation can reuse it without redownloading.
             try:
-                validate_download(
-                    cache_path, request, request.expected_filename or cache_path.name
-                )
+                validate_download(cache_path, request, request.expected_filename or cache_path.name)
             except (OSError, ValueError, zipfile.BadZipFile) as exc:
                 LOGGER.warning(
-                    "Discarding invalid cached CurseForge archive %s: %s",
-                    cache_path,
-                    exc,
+                    "Discarding invalid cached CurseForge archive %s: %s", cache_path, exc
                 )
                 cache_path.unlink(missing_ok=True)
             else:
                 LOGGER.info(
                     "Reusing verified cached CurseForge file: project=%s file=%s path=%s",
-                    request.project_id,
-                    request.file_id,
-                    cache_path,
+                    request.project_id, request.file_id, cache_path,
                 )
                 # Commit callbacks may move their input into the staged mods
                 # directory. Never hand them the persistent cache object itself.
@@ -918,9 +855,7 @@ class DownloadManager:
 
     def _http_operation(self, job, request, commit, session):
         if not _url_allowed(request.url, request.allowed_hosts):
-            raise ValueError(
-                "Automated downloads require an approved HTTPS source URL."
-            )
+            raise ValueError("Automated downloads require an approved HTTPS source URL.")
         temp_directory = self.download_dir / ".barkly-downloads"
         temp_directory.mkdir(parents=True, exist_ok=True)
         suffix = ".jar" if request.kind == "jar" else ".zip"
@@ -936,9 +871,7 @@ class DownloadManager:
                 response.raise_for_status()
                 final_url = getattr(response, "url", request.url)
                 if not _url_allowed(final_url, request.allowed_hosts):
-                    raise ValueError(
-                        "Download redirected outside its approved HTTPS source."
-                    )
+                    raise ValueError("Download redirected outside its approved HTTPS source.")
                 actual_filename = _response_filename(
                     response.headers, final_url, request.expected_filename
                 )
@@ -948,11 +881,7 @@ class DownloadManager:
                         "Download source returned an HTML page instead of the requested archive."
                     )
                 total_header = response.headers.get("Content-Length")
-                total = (
-                    int(total_header)
-                    if total_header and total_header.isdigit()
-                    else None
-                )
+                total = int(total_header) if total_header and total_header.isdigit() else None
                 received = 0
                 with partial.open("xb") as output:
                     for chunk in response.iter_content(1024 * 128):
@@ -970,16 +899,12 @@ class DownloadManager:
                     )
             os.replace(partial, complete)
             job.check_control()
-            job.update(
-                status="validating", validation="Checking archive and trusted hashes"
-            )
+            job.update(status="validating", validation="Checking archive and trusted hashes")
             self._emit(job)
             validate_download(complete, request, actual_filename)
             job.check_control()
-            result = (
-                commit(complete)
-                if commit
-                else self._commit_to_downloads(complete, request)
+            result = commit(complete) if commit else self._commit_to_downloads(
+                complete, request
             )
             return Path(result)
         finally:
@@ -989,11 +914,7 @@ class DownloadManager:
                 client.close()
 
     def _commit_to_downloads(self, source: Path, request: DownloadRequest) -> Path:
-        directory = (
-            Path(request.destination).expanduser()
-            if request.destination
-            else self.download_dir
-        )
+        directory = Path(request.destination).expanduser() if request.destination else self.download_dir
         directory.mkdir(parents=True, exist_ok=True)
         filename = request.expected_filename or source.name
         target, identical = _choose_target(directory, filename, request, source)
@@ -1046,7 +967,9 @@ class DownloadManager:
             )
             self._emit(job)
             try:
-                return self._http_operation(job, direct_request, commit, session=None)
+                return self._http_operation(
+                    job, direct_request, commit, session=None
+                )
             except (requests.RequestException, DownloadPageResponseError) as exc:
                 LOGGER.info(
                     "Direct HTTP download was unavailable; opening the approved browser source: %s",
@@ -1057,15 +980,12 @@ class DownloadManager:
             job.update(
                 status="waiting_for_user",
                 progress=0,
-                validation=reason
-                + " Using the default browser and Downloads-folder monitor.",
+                validation=reason + " Using the default browser and Downloads-folder monitor.",
             )
             self._emit(job)
             baseline = self._directory_snapshot(self.download_dir)
             if not webbrowser.open(request.url, new=2):
-                raise RuntimeError(
-                    "Neither Playwright Chromium nor the default browser could be opened."
-                )
+                raise RuntimeError("Neither Playwright Chromium nor the default browser could be opened.")
             return self._wait_for_external_file(
                 job, request, commit, selection_callback, baseline
             )
@@ -1092,11 +1012,7 @@ class DownloadManager:
         baseline = DownloadManager._directory_snapshot(external_directory)
         external_seen = {}
         downloads = []
-        job.update(
-            status="waiting_for_user",
-            progress=0,
-            validation="Waiting for browser download",
-        )
+        job.update(status="waiting_for_user", progress=0, validation="Waiting for browser download")
         emit(job)
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(
@@ -1130,10 +1046,7 @@ class DownloadManager:
                                             timeout=60_000,
                                         )
                                     except PlaywrightError as exc:
-                                        if (
-                                            "download is starting"
-                                            not in str(exc).casefold()
-                                        ):
+                                        if "download is starting" not in str(exc).casefold():
                                             raise
                                         navigated = True
                                     else:
@@ -1152,9 +1065,7 @@ class DownloadManager:
                         )
                 else:
                     try:
-                        page.goto(
-                            request.url, wait_until="domcontentloaded", timeout=60_000
-                        )
+                        page.goto(request.url, wait_until="domcontentloaded", timeout=60_000)
                     except PlaywrightError:
                         if not downloads:
                             raise
@@ -1275,9 +1186,7 @@ class DownloadManager:
                         )
                         emit(job)
                         candidates = [staged for _, staged, _ in staged_files]
-                        selected = (
-                            Path(selection_callback(candidates)).expanduser().resolve()
-                        )
+                        selected = Path(selection_callback(candidates)).expanduser().resolve()
                         if selected not in candidates:
                             raise ValueError(
                                 "Selected file was not one of the validated browser downloads."
@@ -1289,12 +1198,8 @@ class DownloadManager:
                         chosen = staged_files[0]
                     _, staged, suggested = chosen
                     job.check_control()
-                    result = (
-                        commit(staged)
-                        if commit
-                        else DownloadManager._commit_default(
-                            staged, request, request.expected_filename or suggested
-                        )
+                    result = commit(staged) if commit else DownloadManager._commit_default(
+                        staged, request, request.expected_filename or suggested
                     )
                     LOGGER.info(
                         "Validated CurseForge browser download: project=%s file=%s "
@@ -1332,10 +1237,7 @@ class DownloadManager:
             try:
                 if path.is_file() and not path.is_symlink():
                     stat_result = path.stat()
-                    snapshot[path.resolve()] = (
-                        stat_result.st_size,
-                        stat_result.st_mtime_ns,
-                    )
+                    snapshot[path.resolve()] = (stat_result.st_size, stat_result.st_mtime_ns)
             except OSError:
                 continue
         return snapshot
@@ -1348,16 +1250,11 @@ class DownloadManager:
             baseline = self._directory_snapshot(directory)
         seen: dict[Path, tuple[tuple[int, int], int]] = {}
         start = time.monotonic()
-        job.update(
-            status="waiting_for_user",
-            validation="Monitoring configured Downloads folder",
-        )
+        job.update(status="waiting_for_user", validation="Monitoring configured Downloads folder")
         self._emit(job)
         while time.monotonic() - start < self.browser_timeout:
             job.check_control()
-            candidates = self._external_candidates(
-                job, request, directory, baseline, seen
-            )
+            candidates = self._external_candidates(job, request, directory, baseline, seen)
             if candidates:
                 return self._select_and_commit(
                     candidates, request, commit, selection_callback, job, self._emit
@@ -1380,9 +1277,7 @@ class DownloadManager:
                 continue
             if path.suffix.casefold() != suffix:
                 continue
-            if any(
-                path.name.casefold().endswith(value) for value in INCOMPLETE_SUFFIXES
-            ):
+            if any(path.name.casefold().endswith(value) for value in INCOMPLETE_SUFFIXES):
                 continue
             if (
                 request.expected_filename
@@ -1408,12 +1303,12 @@ class DownloadManager:
             except (OSError, ValueError, zipfile.BadZipFile):
                 continue
             candidates.append(resolved)
-        return sorted(
-            candidates, key=lambda path: path.stat().st_mtime_ns, reverse=True
-        )
+        return sorted(candidates, key=lambda path: path.stat().st_mtime_ns, reverse=True)
 
     @staticmethod
-    def _select_and_commit(candidates, request, commit, selection_callback, job, emit):
+    def _select_and_commit(
+        candidates, request, commit, selection_callback, job, emit
+    ):
         if len(candidates) > 1:
             if selection_callback is None:
                 raise ValueError(
@@ -1426,16 +1321,12 @@ class DownloadManager:
             emit(job)
             selected = Path(selection_callback(candidates)).expanduser().resolve()
             if selected not in candidates:
-                raise ValueError(
-                    "Selected file was not one of the validated download candidates."
-                )
+                raise ValueError("Selected file was not one of the validated download candidates.")
         else:
             selected = candidates[0]
         job.check_control()
         validate_download(selected, request)
-        job.update(
-            status="validating", validation="Validated archive and trusted hashes"
-        )
+        job.update(status="validating", validation="Validated archive and trusted hashes")
         emit(job)
         job.check_control()
         return Path(
@@ -1448,11 +1339,7 @@ class DownloadManager:
     def _commit_default(
         source: Path, request: DownloadRequest, filename_override: str | None = None
     ) -> Path:
-        directory = (
-            Path(request.destination).expanduser()
-            if request.destination
-            else source.parent
-        )
+        directory = Path(request.destination).expanduser() if request.destination else source.parent
         directory.mkdir(parents=True, exist_ok=True)
         filename = filename_override or request.expected_filename or source.name
         target = directory / filename
@@ -1477,14 +1364,10 @@ class DownloadManager:
         session=None,
     ) -> Path:
         if request.kind != "resource_pack_zip":
-            raise ValueError(
-                "Resource-pack routing requires a resource_pack_zip request."
-            )
+            raise ValueError("Resource-pack routing requires a resource_pack_zip request.")
         filename = request.expected_filename or Path(urlsplit(request.url).path).name
         if not filename or Path(filename).suffix.casefold() != ".zip":
-            raise ValueError(
-                "A resource-pack download must have an expected .zip filename."
-            )
+            raise ValueError("A resource-pack download must have an expected .zip filename.")
         request = replace(request, expected_filename=filename)
 
         def install(source):
@@ -1500,3 +1383,4 @@ class DownloadManager:
 
     def close(self, wait: bool = False):
         self._executor.shutdown(wait=wait, cancel_futures=True)
+

@@ -51,6 +51,7 @@ from .system_detection import detect
 from .upnp_manager import add_tcp_mapping
 from .world_manager import install_world
 
+
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "user.json"
 DEFAULT_CONFIG = ROOT / "config" / "default.json"
@@ -91,9 +92,7 @@ class BarklyInstaller(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._close_app)
         self.after(500, self._refresh_console)
         try:
-            initial_ddns_interval = max(
-                60, int(self.config.get("ddns_update_interval", 300))
-            )
+            initial_ddns_interval = max(60, int(self.config.get("ddns_update_interval", 300)))
         except (TypeError, ValueError):
             initial_ddns_interval = 300
         self.after(initial_ddns_interval * 1000, self._auto_ddns_tick)
@@ -101,20 +100,11 @@ class BarklyInstaller(tk.Tk):
     def _build_ui(self):
         """Build the Barkly Labs human-centered workspace around existing actions."""
         colors = {
-            "bg": "#09070f",
-            "surface": "#12101b",
-            "surface2": "#1a1626",
-            "surface3": "#241d34",
-            "text": "#f5f1fb",
-            "muted": "#c2b8d2",
-            "purple": "#a879ff",
-            "purple_dark": "#7042bd",
-            "pink": "#ff79c8",
-            "border": "#393047",
-            "green": "#8de0b2",
-            "amber": "#ffd18a",
-            "red": "#ff879c",
-            "cyan": "#85d9ef",
+            "bg": "#09070f", "surface": "#12101b", "surface2": "#1a1626",
+            "surface3": "#241d34", "text": "#f5f1fb", "muted": "#c2b8d2",
+            "purple": "#a879ff", "purple_dark": "#7042bd", "pink": "#ff79c8",
+            "border": "#393047", "green": "#8de0b2", "amber": "#ffd18a",
+            "red": "#ff879c", "cyan": "#85d9ef",
         }
         self.palette = colors
         self.title("Barkly Labs | Server Installer — build 2026.12.03.01")
@@ -127,223 +117,101 @@ class BarklyInstaller(tk.Tk):
         style.configure("TFrame", background=colors["bg"])
         style.configure("Surface.TFrame", background=colors["surface"])
         style.configure("Inset.TFrame", background=colors["surface2"])
-        style.configure(
-            "TLabel",
-            background=colors["bg"],
-            foreground=colors["text"],
-            font=("Segoe UI", 10),
-        )
+        style.configure("TLabel", background=colors["bg"], foreground=colors["text"],
+                         font=("Segoe UI", 10))
         style.configure("Muted.TLabel", foreground=colors["muted"])
-        style.configure(
-            "Eyebrow.TLabel", foreground=colors["pink"], font=("Segoe UI", 9, "bold")
-        )
-        style.configure(
-            "Title.TLabel", foreground=colors["text"], font=("Segoe UI", 22, "bold")
-        )
-        style.configure(
-            "Section.TLabel", foreground=colors["purple"], font=("Segoe UI", 15, "bold")
-        )
-        style.configure(
-            "CardTitle.TLabel", foreground=colors["muted"], font=("Segoe UI", 9, "bold")
-        )
-        style.configure(
-            "TButton",
-            background=colors["surface3"],
-            foreground=colors["text"],
-            padding=(12, 8),
-            borderwidth=1,
-            relief="flat",
-            font=("Segoe UI", 10),
-        )
-        style.map(
-            "TButton",
-            background=[("active", "#34264b"), ("disabled", colors["surface"])],
-            foreground=[("disabled", "#82798e")],
-        )
-        style.configure(
-            "Accent.TButton",
-            background=colors["purple_dark"],
-            foreground="#ffffff",
-            padding=(15, 10),
-            font=("Segoe UI", 10, "bold"),
-        )
-        style.map(
-            "Accent.TButton",
-            background=[("active", "#8958dc"), ("disabled", "#46365f")],
-        )
+        style.configure("Eyebrow.TLabel", foreground=colors["pink"],
+                         font=("Segoe UI", 9, "bold"))
+        style.configure("Title.TLabel", foreground=colors["text"],
+                         font=("Segoe UI", 22, "bold"))
+        style.configure("Section.TLabel", foreground=colors["purple"],
+                         font=("Segoe UI", 15, "bold"))
+        style.configure("CardTitle.TLabel", foreground=colors["muted"],
+                         font=("Segoe UI", 9, "bold"))
+        style.configure("TButton", background=colors["surface3"], foreground=colors["text"],
+                         padding=(12, 8), borderwidth=1, relief="flat",
+                         font=("Segoe UI", 10))
+        style.map("TButton", background=[("active", "#34264b"), ("disabled", colors["surface"])],
+                  foreground=[("disabled", "#82798e")])
+        style.configure("Accent.TButton", background=colors["purple_dark"],
+                         foreground="#ffffff", padding=(15, 10),
+                         font=("Segoe UI", 10, "bold"))
+        style.map("Accent.TButton", background=[("active", "#8958dc"), ("disabled", "#46365f")])
         style.configure("Danger.TButton", background="#512635", foreground="#ffeef2")
-        style.configure(
-            "TEntry",
-            fieldbackground=colors["surface2"],
-            foreground=colors["text"],
-            insertcolor=colors["pink"],
-            bordercolor=colors["border"],
-            padding=7,
-        )
-        style.configure(
-            "TCheckbutton",
-            background=colors["bg"],
-            foreground=colors["text"],
-            font=("Segoe UI", 10),
-            padding=4,
-        )
-        style.map(
-            "TCheckbutton",
-            foreground=[("disabled", "#82798e"), ("active", colors["pink"])],
-        )
-        style.configure(
-            "TRadiobutton",
-            background=colors["surface"],
-            foreground=colors["text"],
-            padding=6,
-            font=("Segoe UI", 10),
-        )
+        style.configure("TEntry", fieldbackground=colors["surface2"],
+                         foreground=colors["text"], insertcolor=colors["pink"],
+                         bordercolor=colors["border"], padding=7)
+        style.configure("TCheckbutton", background=colors["bg"], foreground=colors["text"],
+                         font=("Segoe UI", 10), padding=4)
+        style.map("TCheckbutton", foreground=[("disabled", "#82798e"), ("active", colors["pink"])])
+        style.configure("TRadiobutton", background=colors["surface"], foreground=colors["text"],
+                         padding=6, font=("Segoe UI", 10))
         style.map("TRadiobutton", foreground=[("active", colors["pink"])])
-        style.configure(
-            "TNotebook", background=colors["bg"], borderwidth=0, tabmargins=(0, 0, 0, 0)
-        )
-        style.configure(
-            "TNotebook.Tab",
-            background=colors["surface"],
-            foreground=colors["muted"],
-            padding=(18, 11),
-            font=("Segoe UI", 10, "bold"),
-            borderwidth=0,
-        )
-        style.map(
-            "TNotebook.Tab",
-            background=[("selected", colors["surface3"]), ("active", "#2a2139")],
-            foreground=[("selected", colors["pink"]), ("active", colors["text"])],
-        )
-        style.configure(
-            "Treeview",
-            background=colors["surface2"],
-            fieldbackground=colors["surface2"],
-            foreground=colors["text"],
-            rowheight=29,
-            bordercolor=colors["border"],
-            font=("Segoe UI", 9),
-        )
-        style.configure(
-            "Treeview.Heading",
-            background=colors["surface3"],
-            foreground=colors["text"],
-            font=("Segoe UI", 9, "bold"),
-            padding=7,
-        )
-        style.map(
-            "Treeview",
-            background=[("selected", "#49316c")],
-            foreground=[("selected", "#ffffff")],
-        )
-        style.configure(
-            "Horizontal.TProgressbar",
-            troughcolor=colors["surface3"],
-            background=colors["purple"],
-            bordercolor=colors["surface3"],
-            lightcolor=colors["purple"],
-            darkcolor=colors["purple"],
-        )
-        style.configure(
-            "TLabelframe",
-            background=colors["surface"],
-            foreground=colors["purple"],
-            bordercolor=colors["border"],
-            padding=12,
-        )
-        style.configure(
-            "TLabelframe.Label",
-            background=colors["surface"],
-            foreground=colors["purple"],
-            font=("Segoe UI", 10, "bold"),
-        )
+        style.configure("TNotebook", background=colors["bg"], borderwidth=0, tabmargins=(0, 0, 0, 0))
+        style.configure("TNotebook.Tab", background=colors["surface"], foreground=colors["muted"],
+                         padding=(18, 11), font=("Segoe UI", 10, "bold"), borderwidth=0)
+        style.map("TNotebook.Tab", background=[("selected", colors["surface3"]), ("active", "#2a2139")],
+                  foreground=[("selected", colors["pink"]), ("active", colors["text"])])
+        style.configure("Treeview", background=colors["surface2"], fieldbackground=colors["surface2"],
+                         foreground=colors["text"], rowheight=29, bordercolor=colors["border"],
+                         font=("Segoe UI", 9))
+        style.configure("Treeview.Heading", background=colors["surface3"], foreground=colors["text"],
+                         font=("Segoe UI", 9, "bold"), padding=7)
+        style.map("Treeview", background=[("selected", "#49316c")],
+                  foreground=[("selected", "#ffffff")])
+        style.configure("Horizontal.TProgressbar", troughcolor=colors["surface3"],
+                         background=colors["purple"], bordercolor=colors["surface3"],
+                         lightcolor=colors["purple"], darkcolor=colors["purple"])
+        style.configure("TLabelframe", background=colors["surface"], foreground=colors["purple"],
+                         bordercolor=colors["border"], padding=12)
+        style.configure("TLabelframe.Label", background=colors["surface"],
+                         foreground=colors["purple"], font=("Segoe UI", 10, "bold"))
 
         # Persistent configuration variables are initialized once and shared by every page.
-        self.install_dir = tk.StringVar(
-            value=self.config.get("install_dir") or str(Path.home() / "BarklyServer")
-        )
-        self.download_dir = tk.StringVar(
-            value=self.config.get("download_dir") or str(Path.home() / "Downloads")
-        )
+        self.install_dir = tk.StringVar(value=self.config.get("install_dir") or str(Path.home() / "BarklyServer"))
+        self.download_dir = tk.StringVar(value=self.config.get("download_dir") or str(Path.home() / "Downloads"))
         self.pack_page = tk.StringVar(value=self.config.get("server_pack_url", ""))
         self.ram = tk.StringVar(value=str(self.config.get("max_ram_mb", 4096)))
         self.max_players = tk.StringVar(value=str(self.config.get("max_players", 20)))
         self.motd = tk.StringVar(value=self.config.get("motd", "Barkly Chem Lab"))
         # A build is not READY until Forge has reported a successful startup.
         self.validate_startup = tk.BooleanVar(value=True)
-        self.resource_pack_url = tk.StringVar(
-            value=self.config.get("resource_pack_distribution_url", "")
-        )
-        self.resource_pack_distribution_enabled = tk.BooleanVar(
-            value=bool(self.config.get("resource_pack_distribution_enabled", False))
-        )
-        self.resource_pack_distribution_filename = self.config.get(
-            "resource_pack_distribution_filename", ""
-        )
-        self.resource_pack_feedback = tk.StringVar(
-            value="Local resource packs are not automatically downloadable by players."
-        )
+        self.resource_pack_url = tk.StringVar(value=self.config.get("resource_pack_distribution_url", ""))
+        self.resource_pack_distribution_enabled = tk.BooleanVar(value=bool(self.config.get("resource_pack_distribution_enabled", False)))
+        self.resource_pack_distribution_filename = self.config.get("resource_pack_distribution_filename", "")
+        self.resource_pack_feedback = tk.StringVar(value="Local resource packs are not automatically downloadable by players.")
         self.resource_pack_details = tk.StringVar(value="")
         self.unknown_mod_policy = tk.StringVar(value="exclude")
         configured_hostname = self.config.get("namecheap_hostname", "")
-        configured_host, configured_domain = (
-            (configured_hostname.split(".", 1) + [""])[:2]
-            if "." in configured_hostname
-            else (configured_hostname, "")
-        )
+        configured_host, configured_domain = (configured_hostname.split(".", 1) + [""])[:2] if "." in configured_hostname else (configured_hostname, "")
         self.hostname = tk.StringVar(value=configured_host)
         self.domain = tk.StringVar(value=configured_domain)
         self.ddns_password = tk.StringVar()
-        self.ddns_interval = tk.StringVar(
-            value=str(self.config.get("ddns_update_interval", 300))
-        )
+        self.ddns_interval = tk.StringVar(value=str(self.config.get("ddns_update_interval", 300)))
         self.auto_ddns = tk.BooleanVar(value=False)
 
         header = ttk.Frame(self, padding=(26, 18, 26, 14))
         header.pack(fill="x")
         brand_row = ttk.Frame(header)
         brand_row.pack(fill="x")
-        brand_mark = tk.Label(
-            brand_row,
-            text="B/",
-            bg=colors["bg"],
-            fg=colors["pink"],
-            font=("Segoe UI", 25, "bold"),
-        )
+        brand_mark = tk.Label(brand_row, text="B/", bg=colors["bg"], fg=colors["pink"],
+                              font=("Segoe UI", 25, "bold"))
         brand_mark.pack(side="left", padx=(0, 12))
         brand_text = ttk.Frame(brand_row)
         brand_text.pack(side="left", fill="x", expand=True)
-        ttk.Label(
-            brand_text, text="BARKLY LABS  /  SERVER SYSTEMS", style="Eyebrow.TLabel"
-        ).pack(anchor="w")
-        ttk.Label(brand_text, text="Server Installer", style="Title.TLabel").pack(
-            anchor="w"
-        )
-        ttk.Label(
-            brand_row,
-            text="PAW-HC  •  PEOPLE ARE WORTH DESIGNING FOR",
-            style="Muted.TLabel",
-        ).pack(side="right", anchor="center")
-        tk.Frame(self, bg=colors["purple_dark"], height=2).pack(
-            fill="x", padx=26, pady=(0, 12)
-        )
+        ttk.Label(brand_text, text="BARKLY LABS  /  SERVER SYSTEMS", style="Eyebrow.TLabel").pack(anchor="w")
+        ttk.Label(brand_text, text="Server Installer", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(brand_row, text="PAW-HC  •  PEOPLE ARE WORTH DESIGNING FOR",
+                  style="Muted.TLabel").pack(side="right", anchor="center")
+        tk.Frame(self, bg=colors["purple_dark"], height=2).pack(fill="x", padx=26, pady=(0, 12))
 
         self.status = tk.StringVar(value="Ready when you are")
         statusbar = ttk.Frame(self, padding=(26, 5, 26, 10))
         statusbar.pack(fill="x", side="bottom")
-        tk.Label(
-            statusbar,
-            text="●",
-            bg=colors["bg"],
-            fg=colors["green"],
-            font=("Segoe UI", 10),
-        ).pack(side="left")
-        ttk.Label(statusbar, textvariable=self.status, style="Muted.TLabel").pack(
-            side="left", padx=(7, 0)
-        )
-        ttk.Label(
-            statusbar, text="BARKLY LABS  /  DETROIT, MI", style="Muted.TLabel"
-        ).pack(side="right")
+        tk.Label(statusbar, text="●", bg=colors["bg"], fg=colors["green"],
+                 font=("Segoe UI", 10)).pack(side="left")
+        ttk.Label(statusbar, textvariable=self.status, style="Muted.TLabel").pack(side="left", padx=(7, 0))
+        ttk.Label(statusbar, text="BARKLY LABS  /  DETROIT, MI", style="Muted.TLabel").pack(side="right")
 
         self.workspace = ttk.Notebook(self)
         self.workspace.pack(fill="both", expand=True, padx=26, pady=(0, 4))
@@ -359,19 +227,10 @@ class BarklyInstaller(tk.Tk):
         self.workspace.add(settings, text="Settings")
 
         # Overview: the few decisions needed to begin are visible first.
-        ttk.Label(overview, text="YOUR SERVER WORKSPACE", style="Eyebrow.TLabel").pack(
-            anchor="w"
-        )
-        ttk.Label(
-            overview,
-            text="Prepare a server, without the guesswork.",
-            style="Title.TLabel",
-        ).pack(anchor="w", pady=(3, 3))
-        ttk.Label(
-            overview,
-            text="Choose the server pack and destination. Advanced options stay in Settings.",
-            style="Muted.TLabel",
-        ).pack(anchor="w", pady=(0, 16))
+        ttk.Label(overview, text="YOUR SERVER WORKSPACE", style="Eyebrow.TLabel").pack(anchor="w")
+        ttk.Label(overview, text="Prepare a server, without the guesswork.", style="Title.TLabel").pack(anchor="w", pady=(3, 3))
+        ttk.Label(overview, text="Choose the server pack and destination. Advanced options stay in Settings.",
+                  style="Muted.TLabel").pack(anchor="w", pady=(0, 16))
         setup_card = ttk.LabelFrame(overview, text="01  /  Server pack and destination")
         setup_card.pack(fill="x", pady=(0, 12))
         self._field(setup_card, "Dedicated server pack download page", self.pack_page)
@@ -379,131 +238,64 @@ class BarklyInstaller(tk.Tk):
         self._folder_field(setup_card, "Server installation folder", self.install_dir)
         quick = ttk.Frame(overview)
         quick.pack(fill="x", pady=(0, 12))
-        for label, variable in (
-            ("MEMORY", self.ram),
-            ("PLAYER LIMIT", self.max_players),
-            ("SERVER MESSAGE", self.motd),
-        ):
+        for label, variable in (("MEMORY", self.ram), ("PLAYER LIMIT", self.max_players), ("SERVER MESSAGE", self.motd)):
             card = ttk.LabelFrame(quick, text=label)
             card.pack(side="left", fill="both", expand=True, padx=(0, 9))
             ttk.Entry(card, textvariable=variable).pack(fill="x", padx=4, pady=4)
         actions = ttk.LabelFrame(overview, text="02  /  Ready to build")
         actions.pack(fill="x", pady=(0, 12))
-        ttk.Label(
-            actions,
-            text="The installer will validate the archive, resolve required files, and report each stage.",
-            style="Muted.TLabel",
-            wraplength=920,
-        ).pack(anchor="w", pady=(0, 10))
+        ttk.Label(actions, text="The installer will validate the archive, resolve required files, and report each stage.",
+                  style="Muted.TLabel", wraplength=920).pack(anchor="w", pady=(0, 10))
         action_row = ttk.Frame(actions)
         action_row.pack(fill="x")
-        self.install_button = ttk.Button(
-            action_row,
-            text="Prepare server",
-            style="Accent.TButton",
-            command=self._begin_install,
-        )
+        self.install_button = ttk.Button(action_row, text="Prepare server", style="Accent.TButton", command=self._begin_install)
         self.install_button.pack(side="left")
-        ttk.Button(
-            action_row, text="Cancel active download", command=self._cancel_download
-        ).pack(side="left", padx=(9, 0))
-        self.progress = ttk.Progressbar(
-            actions, mode="indeterminate", style="Horizontal.TProgressbar"
-        )
+        ttk.Button(action_row, text="Cancel active download", command=self._cancel_download).pack(side="left", padx=(9, 0))
+        self.progress = ttk.Progressbar(actions, mode="indeterminate", style="Horizontal.TProgressbar")
         self.progress.pack(fill="x", pady=(12, 2))
-        ttk.Label(
-            overview,
-            text="Required: server startup must reach its successful state before the installer marks the build READY.",
-            style="Muted.TLabel",
-            wraplength=920,
-        ).pack(anchor="w", pady=(3, 0))
+        ttk.Label(overview, text="Required: server startup must reach its successful state before the installer marks the build READY.",
+                  style="Muted.TLabel", wraplength=920).pack(anchor="w", pady=(3, 0))
         stages = ttk.LabelFrame(overview, text="03  /  Installation stages")
         stages.pack(fill="x", pady=(14, 0))
         self._stage_names = (
-            "Manifest",
-            "Compatibility",
-            "Dependencies",
-            "Downloads",
-            "Assembly",
-            "Validation",
-            "Ready",
+            "Manifest", "Compatibility", "Dependencies", "Downloads",
+            "Assembly", "Validation", "Ready",
         )
         self._stage_labels = []
         self._active_stage = 0
         for index, name in enumerate(self._stage_names):
-            label = ttk.Label(
-                stages, text=f"○  {index + 1:02d}  {name}", style="Muted.TLabel"
-            )
-            label.grid(
-                row=index // 4, column=index % 4, sticky="w", padx=(4, 18), pady=6
-            )
+            label = ttk.Label(stages, text=f"○  {index + 1:02d}  {name}", style="Muted.TLabel")
+            label.grid(row=index // 4, column=index % 4, sticky="w", padx=(4, 18), pady=6)
             self._stage_labels.append(label)
         for column in range(4):
             stages.columnconfigure(column, weight=1)
 
         # Compatibility: backend policy is explicit, persisted, and shared by both install paths.
-        ttk.Label(
-            compatibility, text="03  /  COMPATIBILITY RULES", style="Eyebrow.TLabel"
-        ).pack(anchor="w")
-        ttk.Label(
-            compatibility,
-            text="Install only what belongs on the server.",
-            style="Title.TLabel",
-        ).pack(anchor="w", pady=(3, 5))
-        ttk.Label(
-            compatibility,
-            text="The same compatibility policy is passed to mod filtering and required-dependency resolution.",
-            style="Muted.TLabel",
-            wraplength=950,
-        ).pack(anchor="w", pady=(0, 14))
+        ttk.Label(compatibility, text="03  /  COMPATIBILITY RULES", style="Eyebrow.TLabel").pack(anchor="w")
+        ttk.Label(compatibility, text="Install only what belongs on the server.", style="Title.TLabel").pack(anchor="w", pady=(3, 5))
+        ttk.Label(compatibility, text="The same compatibility policy is passed to mod filtering and required-dependency resolution.",
+                  style="Muted.TLabel", wraplength=950).pack(anchor="w", pady=(0, 14))
         rules = ttk.LabelFrame(compatibility, text="Default decisions")
         rules.pack(fill="x", pady=(0, 12))
         for heading, description in (
-            (
-                "Client-only",
-                "Skip before downloading. Client-only mods do not belong in a dedicated server pack.",
-            ),
-            (
-                "Server-compatible",
-                "Install when selected by the manifest or required dependency graph.",
-            ),
-            (
-                "Both sides",
-                "Install when selected. These mods support both client and server.",
-            ),
-            (
-                "Optional / recommended dependencies",
-                "Do not install automatically. Only required dependencies are resolved.",
-            ),
+            ("Client-only", "Skip before downloading. Client-only mods do not belong in a dedicated server pack."),
+            ("Server-compatible", "Install when selected by the manifest or required dependency graph."),
+            ("Both sides", "Install when selected. These mods support both client and server."),
+            ("Optional / recommended dependencies", "Do not install automatically. Only required dependencies are resolved."),
         ):
             row = ttk.Frame(rules)
             row.pack(fill="x", pady=5)
             ttk.Label(row, text=heading, width=31).pack(side="left", anchor="nw")
-            ttk.Label(row, text=description, style="Muted.TLabel", wraplength=690).pack(
-                side="left", fill="x", expand=True
-            )
+            ttk.Label(row, text=description, style="Muted.TLabel", wraplength=690).pack(side="left", fill="x", expand=True)
         unknown = ttk.LabelFrame(compatibility, text="Unknown compatibility")
         unknown.pack(fill="x", pady=(0, 12))
-        ttk.Label(
-            unknown,
-            text="When metadata cannot establish whether a mod is safe for a server:",
-            style="Muted.TLabel",
-        ).pack(anchor="w", pady=(0, 6))
-        ttk.Radiobutton(
-            unknown,
-            text="Exclude until compatibility is verified (STRICT DEFAULT)",
-            variable=self.unknown_mod_policy,
-            value="exclude",
-        ).pack(anchor="w")
-        ttk.Label(
-            unknown,
-            text="Unknown files are reported for review and are never installed. A required dependency with unknown compatibility remains unresolved; set a verified SERVER_ONLY or CLIENT_AND_SERVER override to permit it.",
-            style="Muted.TLabel",
-            wraplength=900,
-        ).pack(anchor="w", pady=(7, 0))
-        detection = ttk.LabelFrame(
-            compatibility, text="Automatic detection — used first"
-        )
+        ttk.Label(unknown, text="When metadata cannot establish whether a mod is safe for a server:",
+                  style="Muted.TLabel").pack(anchor="w", pady=(0, 6))
+        ttk.Radiobutton(unknown, text="Exclude until compatibility is verified (STRICT DEFAULT)", variable=self.unknown_mod_policy,
+                        value="exclude").pack(anchor="w")
+        ttk.Label(unknown, text="Unknown files are reported for review and are never installed. A required dependency with unknown compatibility remains unresolved; set a verified SERVER_ONLY or CLIENT_AND_SERVER override to permit it.",
+                  style="Muted.TLabel", wraplength=900).pack(anchor="w", pady=(7, 0))
+        detection = ttk.LabelFrame(compatibility, text="Automatic detection — used first")
         detection.pack(fill="x", pady=(0, 12))
         ttk.Label(
             detection,
@@ -514,14 +306,12 @@ class BarklyInstaller(tk.Tk):
                 "side fields are recorded without being mistaken for the parent's side. Client API "
                 "references are diagnostic only. Anything still unproven is UNKNOWN and held for review."
             ),
-            style="Muted.TLabel",
-            wraplength=950,
+            style="Muted.TLabel", wraplength=950,
         ).pack(anchor="w", padx=8, pady=(6, 8))
         ttk.Label(
             detection,
             text="Decision order: exact archive metadata → exact CurseForge file evidence → reviewed exact project/file record → UNKNOWN/review.",
-            style="Muted.TLabel",
-            wraplength=950,
+            style="Muted.TLabel", wraplength=950,
         ).pack(anchor="w", padx=8, pady=(0, 8))
 
         # Manual compatibility controls are deliberately advanced. Normal
@@ -534,15 +324,11 @@ class BarklyInstaller(tk.Tk):
         advanced_button = ttk.Button(
             advanced_header,
             text="Advanced: manual compatibility overrides ▸",
-            command=lambda: self._toggle_advanced_compatibility(
-                advanced_button, advanced_body
-            ),
+            command=lambda: self._toggle_advanced_compatibility(advanced_button, advanced_body),
         )
         advanced_button.pack(anchor="w")
 
-        overrides = ttk.LabelFrame(
-            advanced_body, text="Manual compatibility overrides (optional)"
-        )
+        overrides = ttk.LabelFrame(advanced_body, text="Manual compatibility overrides (optional)")
         overrides.pack(fill="x", pady=(6, 12))
         ttk.Label(
             overrides,
@@ -551,33 +337,22 @@ class BarklyInstaller(tk.Tk):
                 "These overrides are a fallback, not the primary detection mechanism. A confirmed "
                 "CLIENT_ONLY classification cannot be overridden into a server install."
             ),
-            style="Muted.TLabel",
-            wraplength=900,
+            style="Muted.TLabel", wraplength=900,
         ).pack(anchor="w", padx=8, pady=(6, 4))
         self.compatibility_overrides_text = tk.Text(
-            overrides,
-            height=4,
-            wrap="none",
-            undo=True,
-            bg=colors["surface2"],
-            fg=colors["text"],
-            insertbackground=colors["text"],
-            relief="flat",
+            overrides, height=4, wrap="none", undo=True,
+            bg=colors["surface2"], fg=colors["text"],
+            insertbackground=colors["text"], relief="flat"
         )
         self.compatibility_overrides_text.pack(fill="x", padx=8, pady=(0, 8))
         current_overrides = self.config.get("mod_compatibility_overrides", {})
         if isinstance(current_overrides, dict):
-            self.compatibility_overrides_text.insert(
-                "1.0",
-                "\n".join(
-                    f"{key}={'UNKNOWN' if str(value).strip().upper() in {'INCLUDE', 'INCLUDE_WITH_WARNING'} else value}"
-                    for key, value in current_overrides.items()
-                ),
-            )
+            self.compatibility_overrides_text.insert("1.0", "\n".join(
+                f"{key}={'UNKNOWN' if str(value).strip().upper() in {'INCLUDE', 'INCLUDE_WITH_WARNING'} else value}"
+                for key, value in current_overrides.items()
+            ))
 
-        exclusions = ttk.LabelFrame(
-            advanced_body, text="Explicit client-only exclusions (optional)"
-        )
+        exclusions = ttk.LabelFrame(advanced_body, text="Explicit client-only exclusions (optional)")
         exclusions.pack(fill="both", expand=True, pady=(0, 12))
         ttk.Label(
             exclusions,
@@ -586,32 +361,19 @@ class BarklyInstaller(tk.Tk):
                 "should be kept off the server even though its compatibility metadata says Client & Server. "
                 "This list is not needed for ordinary client-only detection."
             ),
-            style="Muted.TLabel",
-            wraplength=900,
+            style="Muted.TLabel", wraplength=900,
         ).pack(anchor="w", padx=8, pady=(6, 8))
         entry_row = ttk.Frame(exclusions)
         entry_row.pack(fill="x", padx=8, pady=(0, 8))
         self.client_exclusion_project = tk.StringVar()
         self.client_exclusion_file = tk.StringVar()
         ttk.Label(entry_row, text="Project ID").pack(side="left")
-        ttk.Entry(entry_row, textvariable=self.client_exclusion_project, width=14).pack(
-            side="left", padx=(6, 14)
-        )
+        ttk.Entry(entry_row, textvariable=self.client_exclusion_project, width=14).pack(side="left", padx=(6, 14))
         ttk.Label(entry_row, text="File ID").pack(side="left")
-        ttk.Entry(entry_row, textvariable=self.client_exclusion_file, width=14).pack(
-            side="left", padx=(6, 14)
-        )
-        ttk.Button(
-            entry_row,
-            text="Add exclusion",
-            style="Accent.TButton",
-            command=self._add_client_exclusion,
-        ).pack(side="left")
+        ttk.Entry(entry_row, textvariable=self.client_exclusion_file, width=14).pack(side="left", padx=(6, 14))
+        ttk.Button(entry_row, text="Add exclusion", style="Accent.TButton", command=self._add_client_exclusion).pack(side="left")
         self.client_exclusion_tree = ttk.Treeview(
-            exclusions,
-            columns=("project", "file", "policy"),
-            show="headings",
-            height=4,
+            exclusions, columns=("project", "file", "policy"), show="headings", height=4,
             selectmode="extended",
         )
         self.client_exclusion_tree.heading("project", text="CurseForge project ID")
@@ -626,55 +388,27 @@ class BarklyInstaller(tk.Tk):
         )
         exclusion_actions = ttk.Frame(exclusions)
         exclusion_actions.pack(fill="x", padx=8, pady=(0, 8))
-        ttk.Button(
-            exclusion_actions,
-            text="Remove selected",
-            command=self._remove_client_exclusion,
-        ).pack(side="left")
+        ttk.Button(exclusion_actions, text="Remove selected", command=self._remove_client_exclusion).pack(side="left")
         ttk.Label(
             exclusion_actions,
             text="Explicit exclusions take priority over BOTH_SIDES metadata.",
             style="Muted.TLabel",
         ).pack(side="left", padx=12)
         self._refresh_client_exclusions()
-        ttk.Button(
-            compatibility,
-            text="Save compatibility preference",
-            command=self._save_settings,
-        ).pack(anchor="w")
+        ttk.Button(compatibility, text="Save compatibility preference", command=self._save_settings).pack(anchor="w")
 
         # Activity and reporting: existing queue controls and console remain connected.
-        ttk.Label(activity, text="INSTALLATION ACTIVITY", style="Eyebrow.TLabel").pack(
-            anchor="w"
-        )
-        ttk.Label(
-            activity, text="See what the installer is doing.", style="Title.TLabel"
-        ).pack(anchor="w", pady=(3, 12))
+        ttk.Label(activity, text="INSTALLATION ACTIVITY", style="Eyebrow.TLabel").pack(anchor="w")
+        ttk.Label(activity, text="See what the installer is doing.", style="Title.TLabel").pack(anchor="w", pady=(3, 12))
         self._build_download_queue(activity)
-        ttk.Label(
-            activity,
-            text="Installer log and live server console",
-            style="Section.TLabel",
-        ).pack(anchor="w", pady=(5, 5))
+        ttk.Label(activity, text="Installer log and live server console", style="Section.TLabel").pack(anchor="w", pady=(5, 5))
         log_frame = ttk.Frame(activity)
         log_frame.pack(fill="both", expand=True)
-        self.log = tk.Text(
-            log_frame,
-            bg=colors["surface2"],
-            fg=colors["text"],
-            insertbackground=colors["pink"],
-            selectbackground="#49316c",
-            wrap="word",
-            state="disabled",
-            padx=13,
-            pady=11,
-            relief="flat",
-            borderwidth=0,
-            font=("Consolas", 10),
-            highlightthickness=1,
-            highlightbackground=colors["border"],
-            highlightcolor=colors["purple"],
-        )
+        self.log = tk.Text(log_frame, bg=colors["surface2"], fg=colors["text"], insertbackground=colors["pink"],
+                           selectbackground="#49316c", wrap="word", state="disabled", padx=13, pady=11,
+                           relief="flat", borderwidth=0, font=("Consolas", 10),
+                           highlightthickness=1, highlightbackground=colors["border"],
+                           highlightcolor=colors["purple"])
         self.log.tag_configure("normal", foreground=colors["text"])
         self.log.tag_configure("error", foreground=colors["red"])
         self.log.tag_configure("warning", foreground=colors["amber"])
@@ -690,71 +424,34 @@ class BarklyInstaller(tk.Tk):
         self._build_resource_pack_dashboard(resources)
 
         # Settings: optional systems remain available without crowding the main workflow.
-        ttk.Label(settings, text="CONFIGURATION", style="Eyebrow.TLabel").pack(
-            anchor="w"
-        )
-        ttk.Label(settings, text="Make the server yours.", style="Title.TLabel").pack(
-            anchor="w", pady=(3, 12)
-        )
+        ttk.Label(settings, text="CONFIGURATION", style="Eyebrow.TLabel").pack(anchor="w")
+        ttk.Label(settings, text="Make the server yours.", style="Title.TLabel").pack(anchor="w", pady=(3, 12))
         server_options = ttk.LabelFrame(settings, text="Server behavior")
         server_options.pack(fill="x", pady=(0, 12))
-        ttk.Checkbutton(
-            server_options,
-            text="Validate server startup after installation (required for READY)",
-            variable=self.validate_startup,
-            state="disabled",
-        ).pack(anchor="w")
-        ttk.Label(
-            server_options,
-            text="This required check launches the server temporarily and records the result. A timeout or incomplete startup keeps the build in a pending state.",
-            style="Muted.TLabel",
-            wraplength=900,
-        ).pack(anchor="w", padx=4, pady=(3, 7))
+        ttk.Checkbutton(server_options, text="Validate server startup after installation (required for READY)",
+                        variable=self.validate_startup, state="disabled").pack(anchor="w")
+        ttk.Label(server_options, text="This required check launches the server temporarily and records the result. A timeout or incomplete startup keeps the build in a pending state.",
+                  style="Muted.TLabel", wraplength=900).pack(anchor="w", padx=4, pady=(3, 7))
         network = ttk.LabelFrame(settings, text="Network and Dynamic DNS")
         network.pack(fill="x", pady=(0, 12))
-        ttk.Label(
-            network,
-            text="LAN and public IP addresses are different. Router port mapping is only changed after confirmation.",
-            style="Muted.TLabel",
-            wraplength=900,
-        ).pack(anchor="w", pady=(0, 6))
+        ttk.Label(network, text="LAN and public IP addresses are different. Router port mapping is only changed after confirmation.",
+                  style="Muted.TLabel", wraplength=900).pack(anchor="w", pady=(0, 6))
         self._field(network, "Namecheap hostname (subdomain, e.g. play)", self.hostname)
         self._field(network, "Namecheap domain (e.g. example.com)", self.domain)
-        ttk.Label(network, text="Namecheap Dynamic DNS password").pack(
-            anchor="w", pady=(6, 0)
-        )
+        ttk.Label(network, text="Namecheap Dynamic DNS password").pack(anchor="w", pady=(6, 0))
         ttk.Entry(network, textvariable=self.ddns_password, show="*").pack(fill="x")
         self._field(network, "DDNS update interval (seconds)", self.ddns_interval)
-        ttk.Checkbutton(
-            network,
-            text="Automatically update DDNS in the background",
-            variable=self.auto_ddns,
-        ).pack(anchor="w", pady=4)
-        ttk.Button(
-            network, text="Test / Update Namecheap DDNS", command=self._test_ddns
-        ).pack(anchor="w", pady=(3, 0))
+        ttk.Checkbutton(network, text="Automatically update DDNS in the background", variable=self.auto_ddns).pack(anchor="w", pady=4)
+        ttk.Button(network, text="Test / Update Namecheap DDNS", command=self._test_ddns).pack(anchor="w", pady=(3, 0))
         server_controls = ttk.LabelFrame(settings, text="Server controls")
         server_controls.pack(fill="x", pady=(0, 12))
         controls = ttk.Frame(server_controls)
         controls.pack(fill="x")
-        ttk.Button(
-            controls,
-            text="Start server",
-            style="Accent.TButton",
-            command=self._start_server,
-        ).pack(side="left")
-        ttk.Button(
-            controls, text="Stop", style="Danger.TButton", command=self._stop_server
-        ).pack(side="left", padx=7)
-        ttk.Button(controls, text="Restart", command=self._restart_server).pack(
-            side="left"
-        )
-        ttk.Label(
-            settings,
-            text="Advanced controls are grouped here so the primary installation path stays calm and focused.",
-            style="Muted.TLabel",
-            wraplength=900,
-        ).pack(anchor="w")
+        ttk.Button(controls, text="Start server", style="Accent.TButton", command=self._start_server).pack(side="left")
+        ttk.Button(controls, text="Stop", style="Danger.TButton", command=self._stop_server).pack(side="left", padx=7)
+        ttk.Button(controls, text="Restart", command=self._restart_server).pack(side="left")
+        ttk.Label(settings, text="Advanced controls are grouped here so the primary installation path stays calm and focused.",
+                  style="Muted.TLabel", wraplength=900).pack(anchor="w")
 
         self._refresh_resource_packs()
 
@@ -772,14 +469,10 @@ class BarklyInstaller(tk.Tk):
         row = ttk.Frame(parent)
         row.pack(fill="x")
         ttk.Entry(row, textvariable=variable).pack(side="left", fill="x", expand=True)
-        ttk.Button(
-            row, text="Browse", command=lambda: self._browse_folder(variable)
-        ).pack(side="left", padx=(4, 0))
+        ttk.Button(row, text="Browse", command=lambda: self._browse_folder(variable)).pack(side="left", padx=(4, 0))
 
     def _browse_folder(self, variable):
-        selected = filedialog.askdirectory(
-            initialdir=variable.get() or str(Path.home())
-        )
+        selected = filedialog.askdirectory(initialdir=variable.get() or str(Path.home()))
         if selected:
             variable.set(selected)
 
@@ -805,93 +498,56 @@ class BarklyInstaller(tk.Tk):
             active = getattr(self, "_active_stage", 0)
             for i, label in enumerate(self._stage_labels):
                 if i < active:
-                    label.configure(
-                        text=f"✓  {i + 1:02d}  {self._stage_names[i]}",
-                        foreground=self.palette["green"],
-                    )
+                    label.configure(text=f"✓  {i + 1:02d}  {self._stage_names[i]}", foreground=self.palette["green"])
                 elif i == active:
-                    label.configure(
-                        text=f"!  {i + 1:02d}  {self._stage_names[i]}",
-                        foreground=self.palette["red"],
-                    )
+                    label.configure(text=f"!  {i + 1:02d}  {self._stage_names[i]}", foreground=self.palette["red"])
                 else:
-                    label.configure(
-                        text=f"○  {i + 1:02d}  {self._stage_names[i]}",
-                        foreground=self.palette["muted"],
-                    )
+                    label.configure(text=f"○  {i + 1:02d}  {self._stage_names[i]}", foreground=self.palette["muted"])
             return
         if "ready to start" in normalized:
             active = len(self._stage_names) - 1
-        elif (
-            "server pack" in normalized
-            or "waiting" in normalized
-            or "opening" in normalized
-        ):
+        elif "server pack" in normalized or "waiting" in normalized or "opening" in normalized:
             active = 0
         elif "validat" in normalized or "startup" in normalized:
             active = 5
-        elif (
-            "assembl" in normalized
-            or "extract" in normalized
-            or "installing server pack" in normalized
-        ):
+        elif "assembl" in normalized or "extract" in normalized or "installing server pack" in normalized:
             active = 4
         elif "download" in normalized or "playwright" in normalized:
             active = 3
         elif "dependenc" in normalized:
             active = 2
-        elif (
-            "compatib" in normalized
-            or "review" in normalized
-            or "manifest" in normalized
-        ):
+        elif "compatib" in normalized or "review" in normalized or "manifest" in normalized:
             active = 1
         else:
             return
         self._active_stage = active
         for i, label in enumerate(self._stage_labels):
             if i < active:
-                label.configure(
-                    text=f"✓  {i + 1:02d}  {self._stage_names[i]}",
-                    foreground=self.palette["green"],
-                )
+                label.configure(text=f"✓  {i + 1:02d}  {self._stage_names[i]}", foreground=self.palette["green"])
             elif i == active:
-                label.configure(
-                    text=f"→  {i + 1:02d}  {self._stage_names[i]}",
-                    foreground=self.palette["purple"],
-                )
+                label.configure(text=f"→  {i + 1:02d}  {self._stage_names[i]}", foreground=self.palette["purple"])
             else:
-                label.configure(
-                    text=f"○  {i + 1:02d}  {self._stage_names[i]}",
-                    foreground=self.palette["muted"],
-                )
+                label.configure(text=f"○  {i + 1:02d}  {self._stage_names[i]}", foreground=self.palette["muted"])
 
     def _read_compatibility_override_lines(self):
         """Parse the shared compatibility override editor into an ordered map."""
         overrides = {}
-        for line_number, raw_line in enumerate(
-            self.compatibility_overrides_text.get("1.0", "end").splitlines(), 1
-        ):
+        for line_number, raw_line in enumerate(self.compatibility_overrides_text.get("1.0", "end").splitlines(), 1):
             line = raw_line.strip()
             if not line or line.startswith("#"):
                 continue
             if "=" not in line:
-                raise ValueError(
-                    f"Compatibility override line {line_number} must use projectID:fileID=POLICY."
-                )
+                raise ValueError(f"Compatibility override line {line_number} must use projectID:fileID=POLICY.")
             key, value = (part.strip() for part in line.split("=", 1))
             if not key or not value:
-                raise ValueError(
-                    f"Invalid compatibility override on line {line_number}."
-                )
+                raise ValueError(f"Invalid compatibility override on line {line_number}.")
             overrides[key] = value.upper()
         return overrides
 
     def _write_compatibility_override_lines(self, overrides):
         self.compatibility_overrides_text.delete("1.0", "end")
         self.compatibility_overrides_text.insert(
-            "1.0",
-            "\n".join(f"{key}={value}" for key, value in sorted(overrides.items())),
+            "1.0", "\n".join(f"{key}={value}" for key, value in sorted(overrides.items()))
         )
         self._refresh_client_exclusions()
 
@@ -916,18 +572,12 @@ class BarklyInstaller(tk.Tk):
         except ValueError:
             return
         for key, value in sorted(overrides.items()):
-            if (
-                value not in {"CLIENT_ONLY", "EXCLUDE"}
-                or ":" not in key
-                or key.startswith("file:")
-            ):
+            if value not in {"CLIENT_ONLY", "EXCLUDE"} or ":" not in key or key.startswith("file:"):
                 continue
             project_id, file_id = key.split(":", 1)
             if project_id.isdigit() and file_id.isdigit():
                 self.client_exclusion_tree.insert(
-                    "",
-                    "end",
-                    iid=key,
+                    "", "end", iid=key,
                     values=(project_id, file_id, "Exclude from server"),
                 )
 
@@ -935,9 +585,7 @@ class BarklyInstaller(tk.Tk):
         project_id = self.client_exclusion_project.get().strip()
         file_id = self.client_exclusion_file.get().strip()
         if not project_id.isdigit() or not file_id.isdigit():
-            messagebox.showerror(
-                "Invalid CurseForge IDs", "Enter numeric project and file IDs."
-            )
+            messagebox.showerror("Invalid CurseForge IDs", "Enter numeric project and file IDs.")
             return
         try:
             overrides = self._read_compatibility_override_lines()
@@ -948,16 +596,12 @@ class BarklyInstaller(tk.Tk):
         self._write_compatibility_override_lines(overrides)
         self.client_exclusion_project.set("")
         self.client_exclusion_file.set("")
-        self.status.set(
-            f"Client-only exclusion added for {project_id}:{file_id} — save to keep it"
-        )
+        self.status.set(f"Client-only exclusion added for {project_id}:{file_id} — save to keep it")
 
     def _remove_client_exclusion(self):
         selected = self.client_exclusion_tree.selection()
         if not selected:
-            messagebox.showinfo(
-                "Choose an exclusion", "Select one or more exclusions to remove."
-            )
+            messagebox.showinfo("Choose an exclusion", "Select one or more exclusions to remove.")
             return
         try:
             overrides = self._read_compatibility_override_lines()
@@ -967,9 +611,7 @@ class BarklyInstaller(tk.Tk):
         for key in selected:
             overrides.pop(key, None)
         self._write_compatibility_override_lines(overrides)
-        self.status.set(
-            "Selected client-only exclusions removed — save to keep the change"
-        )
+        self.status.set("Selected client-only exclusions removed — save to keep the change")
 
     def _save_settings(self):
         memory = int(self.ram.get())
@@ -982,42 +624,31 @@ class BarklyInstaller(tk.Tk):
         overrides = {}
         for key, value in parsed_overrides.items():
             if value not in {
-                "EXCLUDE",
-                "SERVER_ONLY",
-                "CLIENT_AND_SERVER",
-                "SERVER_REQUIRED",
-                "BOTH_SIDES",
-                "CLIENT_ONLY",
-                "UNKNOWN",
+                "EXCLUDE", "SERVER_ONLY", "CLIENT_AND_SERVER", "SERVER_REQUIRED",
+                "BOTH_SIDES", "CLIENT_ONLY", "UNKNOWN",
             }:
-                raise ValueError(
-                    f"Invalid compatibility override '{value}' for '{key}'."
-                )
+                raise ValueError(f"Invalid compatibility override '{value}' for '{key}'.")
             if ":" not in key and not key.startswith("file:"):
-                raise ValueError(
-                    f"Override '{key}' must identify a project:file pair or file:path."
-                )
+                raise ValueError(f"Override '{key}' must identify a project:file pair or file:path.")
             overrides[key] = {
                 "SERVER_REQUIRED": "SERVER_ONLY",
                 "BOTH_SIDES": "CLIENT_AND_SERVER",
             }.get(value, value)
-        self.config.update(
-            {
-                "install_dir": self.install_dir.get().strip(),
-                "download_dir": self.download_dir.get().strip(),
-                "server_pack_url": self.pack_page.get().strip(),
-                "max_ram_mb": memory,
-                "max_players": players,
-                "motd": self.motd.get(),
-                "validate_server_startup": True,
-                "namecheap_hostname": self._ddns_hostname(),
-                "ddns_update_interval": int(self.ddns_interval.get()),
-                "accept_eula": False,
-                "unknown_mod_policy": self.unknown_mod_policy.get(),
-                "unknown_mod_policy_user_set": True,
-                "mod_compatibility_overrides": overrides,
-            }
-        )
+        self.config.update({
+            "install_dir": self.install_dir.get().strip(),
+            "download_dir": self.download_dir.get().strip(),
+            "server_pack_url": self.pack_page.get().strip(),
+            "max_ram_mb": memory,
+            "max_players": players,
+            "motd": self.motd.get(),
+            "validate_server_startup": True,
+            "namecheap_hostname": self._ddns_hostname(),
+            "ddns_update_interval": int(self.ddns_interval.get()),
+            "accept_eula": False,
+            "unknown_mod_policy": self.unknown_mod_policy.get(),
+            "unknown_mod_policy_user_set": True,
+            "mod_compatibility_overrides": overrides,
+        })
         self._persist_config()
 
     def _persist_config(self):
@@ -1029,9 +660,7 @@ class BarklyInstaller(tk.Tk):
         panel.pack(fill="x", pady=(0, 10))
         browser_row = ttk.Frame(panel)
         browser_row.pack(fill="x")
-        self.playwright_status_text = tk.StringVar(
-            value="Checking Playwright Chromium..."
-        )
+        self.playwright_status_text = tk.StringVar(value="Checking Playwright Chromium...")
         ttk.Label(browser_row, textvariable=self.playwright_status_text).pack(
             side="left", fill="x", expand=True
         )
@@ -1043,14 +672,8 @@ class BarklyInstaller(tk.Tk):
         self.playwright_setup_button.pack(side="right")
 
         columns = (
-            "file",
-            "source",
-            "identity",
-            "status",
-            "progress",
-            "validation",
-            "destination",
-            "error",
+            "file", "source", "identity", "status", "progress",
+            "validation", "destination", "error",
         )
         self.download_queue = ttk.Treeview(
             panel, columns=columns, show="headings", height=4, selectmode="browse"
@@ -1067,33 +690,26 @@ class BarklyInstaller(tk.Tk):
         }
         for column in columns:
             self.download_queue.heading(column, text=column.title())
-            self.download_queue.column(
-                column, width=widths[column], stretch=column == "error"
-            )
+            self.download_queue.column(column, width=widths[column], stretch=column == "error")
         self.download_queue.pack(fill="x", pady=(5, 4))
         controls = ttk.Frame(panel)
         controls.pack(fill="x")
-        ttk.Button(controls, text="Pause", command=self._pause_download).pack(
-            side="left"
-        )
+        ttk.Button(controls, text="Pause", command=self._pause_download).pack(side="left")
         ttk.Button(controls, text="Resume", command=self._resume_download).pack(
             side="left", padx=(4, 0)
         )
         ttk.Button(controls, text="Retry", command=self._retry_download).pack(
             side="left", padx=(4, 0)
         )
-        ttk.Button(
-            controls, text="Cancel", command=self._cancel_selected_download
-        ).pack(side="left", padx=(4, 0))
+        ttk.Button(controls, text="Cancel", command=self._cancel_selected_download).pack(
+            side="left", padx=(4, 0)
+        )
 
     def _download_job_updated(self, snapshot):
         try:
             self.after(0, self._render_download_job, snapshot)
         except tk.TclError:
-            self.logger.info(
-                "Download queue UI is closing; ignored an update for %s.",
-                snapshot["job_id"],
-            )
+            self.logger.info("Download queue UI is closing; ignored an update for %s.", snapshot["job_id"])
 
     def _render_download_job(self, snapshot):
         identity = ""
@@ -1103,7 +719,9 @@ class BarklyInstaller(tk.Tk):
             identity += f" {snapshot['version']}"
         progress = snapshot.get("progress")
         progress_text = (
-            f"{progress:.0f}%" if progress is not None and progress > 0 else "..."
+            f"{progress:.0f}%"
+            if progress is not None and progress > 0
+            else "..."
         )
         values = (
             snapshot["file_name"],
@@ -1124,9 +742,7 @@ class BarklyInstaller(tk.Tk):
     def _selected_download_job(self):
         selection = self.download_queue.selection()
         if not selection:
-            messagebox.showinfo(
-                "Select a download", "Select a download queue row first."
-            )
+            messagebox.showinfo("Select a download", "Select a download queue row first.")
             return None
         return selection[0]
 
@@ -1212,9 +828,7 @@ class BarklyInstaller(tk.Tk):
         configured = self.config.get("resource_pack_library_dir", "")
         if configured:
             if not isinstance(configured, str):
-                raise ResourcePackError(
-                    "Configured resource-pack library path must be a string."
-                )
+                raise ResourcePackError("Configured resource-pack library path must be a string.")
             return Path(configured).expanduser()
         return Path(self.install_dir.get()).expanduser() / "resource-pack-library"
 
@@ -1241,9 +855,7 @@ class BarklyInstaller(tk.Tk):
             ("distribution", "Distribution", 100),
         ):
             self.resource_pack_tree.heading(column, text=title)
-            self.resource_pack_tree.column(
-                column, width=width, stretch=column == "sha1"
-            )
+            self.resource_pack_tree.column(column, width=width, stretch=column == "sha1")
         self.resource_pack_tree.pack(fill="x", pady=(6, 4))
         self.resource_pack_tree.bind(
             "<<TreeviewSelect>>", self._show_selected_resource_pack
@@ -1262,9 +874,9 @@ class BarklyInstaller(tk.Tk):
         ttk.Button(
             actions, text="Remove selected", command=self._remove_selected_resource_pack
         ).pack(side="left", padx=(4, 0))
-        ttk.Button(actions, text="Refresh", command=self._refresh_resource_packs).pack(
-            side="left", padx=(4, 0)
-        )
+        ttk.Button(
+            actions, text="Refresh", command=self._refresh_resource_packs
+        ).pack(side="left", padx=(4, 0))
         distribution = ttk.Frame(panel)
         distribution.pack(fill="x", pady=(5, 0))
         ttk.Checkbutton(
@@ -1316,9 +928,7 @@ class BarklyInstaller(tk.Tk):
             packs = list_resource_packs(library, self._resource_pack_rules())
             report = read_resource_pack_report(library)
         except (OSError, ResourcePackError) as exc:
-            self.resource_pack_feedback.set(
-                f"Could not read resource-pack library: {exc}"
-            )
+            self.resource_pack_feedback.set(f"Could not read resource-pack library: {exc}")
             self._append_log(f"Resource-pack library error: {exc}")
             return
 
@@ -1326,20 +936,16 @@ class BarklyInstaller(tk.Tk):
             self.resource_pack_tree.delete(item)
         selected_filename = self.resource_pack_distribution_filename
         for info in packs:
-            validation = (
-                "Valid ZIP"
-                if info.valid_zip
-                else ("Shader excluded" if info.is_shader_pack else "Invalid ZIP")
+            validation = "Valid ZIP" if info.valid_zip else (
+                "Shader excluded" if info.is_shader_pack else "Invalid ZIP"
             )
             distributed = (
                 "Enabled"
                 if self.resource_pack_distribution_enabled.get()
                 and info.filename == selected_filename
-                else (
-                    "Enabled (other)"
-                    if self.resource_pack_distribution_enabled.get()
-                    else "Disabled"
-                )
+                else "Enabled (other)"
+                if self.resource_pack_distribution_enabled.get()
+                else "Disabled"
             )
             self.resource_pack_tree.insert(
                 "",
@@ -1495,9 +1101,7 @@ class BarklyInstaller(tk.Tk):
     def _replace_resource_pack(self):
         selection = self.resource_pack_tree.selection()
         if not selection:
-            messagebox.showinfo(
-                "Select a resource pack", "Select the ZIP to replace first."
-            )
+            messagebox.showinfo("Select a resource pack", "Select the ZIP to replace first.")
             return
         source = self._choose_resource_pack_zip()
         if source is None:
@@ -1529,14 +1133,11 @@ class BarklyInstaller(tk.Tk):
     def _remove_selected_resource_pack(self):
         selection = self.resource_pack_tree.selection()
         if not selection:
-            messagebox.showinfo(
-                "Select a resource pack", "Select the ZIP to remove first."
-            )
+            messagebox.showinfo("Select a resource pack", "Select the ZIP to remove first.")
             return
         filename = selection[0]
         if not messagebox.askyesno(
-            "Remove resource pack",
-            f"Remove '{filename}' from the local resource-pack library?",
+            "Remove resource pack", f"Remove '{filename}' from the local resource-pack library?"
         ):
             return
         try:
@@ -1544,9 +1145,7 @@ class BarklyInstaller(tk.Tk):
                 self.resource_pack_distribution_enabled.get()
                 and self.resource_pack_distribution_filename == filename
             ):
-                server_properties = (
-                    self._resource_pack_library().parent / "server.properties"
-                )
+                server_properties = self._resource_pack_library().parent / "server.properties"
                 if server_properties.is_file():
                     configure_resource_pack_distribution(
                         server_properties.parent, False
@@ -1567,15 +1166,9 @@ class BarklyInstaller(tk.Tk):
         try:
             if enabled:
                 selection = self.resource_pack_tree.selection()
-                filename = (
-                    selection[0]
-                    if selection
-                    else self.resource_pack_distribution_filename
-                )
+                filename = selection[0] if selection else self.resource_pack_distribution_filename
                 if not filename:
-                    raise ValueError(
-                        "Select an installed resource pack before enabling distribution."
-                    )
+                    raise ValueError("Select an installed resource pack before enabling distribution.")
                 pack_path = self._resource_pack_library() / filename
             else:
                 pack_path = None
@@ -1587,13 +1180,11 @@ class BarklyInstaller(tk.Tk):
                 self._resource_pack_rules(),
             )
             self.resource_pack_distribution_filename = result["filename"]
-            self.config.update(
-                {
-                    "resource_pack_distribution_enabled": result["enabled"],
-                    "resource_pack_distribution_url": result["url"],
-                    "resource_pack_distribution_filename": result["filename"],
-                }
-            )
+            self.config.update({
+                "resource_pack_distribution_enabled": result["enabled"],
+                "resource_pack_distribution_url": result["url"],
+                "resource_pack_distribution_filename": result["filename"],
+            })
             self._persist_config()
             self.resource_pack_feedback.set(
                 "Distribution enabled. Players must be able to access the public HTTPS URL."
@@ -1617,10 +1208,7 @@ class BarklyInstaller(tk.Tk):
             messagebox.showerror("Settings error", str(exc))
             return
         if not self.pack_page.get().strip():
-            messagebox.showerror(
-                "Download page required",
-                "Enter your dedicated server pack download page URL.",
-            )
+            messagebox.showerror("Download page required", "Enter your dedicated server pack download page URL.")
             return
         eula_prompt = (
             "Minecraft requires you to read and accept its EULA before running a server.\n\n"
@@ -1629,9 +1217,7 @@ class BarklyInstaller(tk.Tk):
         )
         webbrowser.open(EULA_URL, new=2)
         if not messagebox.askyesno("Minecraft EULA", eula_prompt):
-            self._append_log(
-                "Installation cancelled because EULA acceptance was not confirmed."
-            )
+            self._append_log("Installation cancelled because EULA acceptance was not confirmed.")
             return
         settings = {
             "install_dir": Path(self.install_dir.get()).expanduser(),
@@ -1640,9 +1226,7 @@ class BarklyInstaller(tk.Tk):
             "max_players": int(self.max_players.get()),
             "motd": self.motd.get(),
             "validate_startup": True,
-            "startup_timeout": max(
-                30, int(self.config.get("startup_validation_timeout_seconds", 600))
-            ),
+            "startup_timeout": max(30, int(self.config.get("startup_validation_timeout_seconds", 600))),
             "pack_url": self.pack_page.get().strip(),
         }
         try:
@@ -1655,12 +1239,8 @@ class BarklyInstaller(tk.Tk):
         self.install_button.configure(state="disabled")
         self._set_status("Waiting for server pack download")
         self.progress.start(12)
-        self._append_log(
-            "Starting the configured server-pack page in Playwright Chromium."
-        )
-        threading.Thread(
-            target=self._install_worker, args=(settings,), daemon=True
-        ).start()
+        self._append_log("Starting the configured server-pack page in Playwright Chromium.")
+        threading.Thread(target=self._install_worker, args=(settings,), daemon=True).start()
 
     def _cancel_download(self):
         self._monitor_cancel.set()
@@ -1720,11 +1300,7 @@ class BarklyInstaller(tk.Tk):
 
     def _approve_unknown_required_dependency(self, dependency):
         """Legacy callback: unknown compatibility cannot be approved by a yes/no prompt."""
-        name = (
-            dependency.get("dependency_name")
-            or dependency.get("filename")
-            or "Unknown dependency"
-        )
+        name = dependency.get("dependency_name") or dependency.get("filename") or "Unknown dependency"
         project_id = dependency.get("project_id", "unknown")
         file_id = dependency.get("file_id", "unknown")
         self._log(
@@ -1785,14 +1361,9 @@ class BarklyInstaller(tk.Tk):
             )
         )
         if not key or not key.strip():
-            raise ValueError(
-                "A CurseForge API key is required to download the server pack's mods."
-            )
+            raise ValueError("A CurseForge API key is required to download the server pack's mods.")
         key = key.strip()
-        if self._confirm(
-            "Save API key securely?",
-            "Store this API key in Windows Credential Manager for future installs?",
-        ):
+        if self._confirm("Save API key securely?", "Store this API key in Windows Credential Manager for future installs?"):
             keyring.set_password(KEYRING_SERVICE, CURSEFORGE_KEYRING_USER, key)
         return key
 
@@ -1807,9 +1378,7 @@ class BarklyInstaller(tk.Tk):
 
     def _install_worker(self, settings):
         try:
-            self._log(
-                "Opening the configured server-pack page in the automated download queue."
-            )
+            self._log("Opening the configured server-pack page in the automated download queue.")
             self._set_status("Downloading server pack")
             server_pack_request = DownloadRequest(
                 source="Configured server pack page",
@@ -1835,14 +1404,9 @@ class BarklyInstaller(tk.Tk):
             manifest_backed_prebuilt = (
                 inspection.kind == "prebuilt_server" and inspection.manifest is not None
             )
-            if (
-                inspection.kind in {"curseforge_server_export", "curseforge_modpack"}
-                or manifest_backed_prebuilt
-            ):
+            if inspection.kind in {"curseforge_server_export", "curseforge_modpack"} or manifest_backed_prebuilt:
                 if not inspection.loader_id:
-                    raise ValueError(
-                        "The CurseForge manifest does not declare a primary loader."
-                    )
+                    raise ValueError("The CurseForge manifest does not declare a primary loader.")
                 minecraft = inspection.minecraft_version
                 java = shutil.which("java")
                 if java is None:
@@ -1858,9 +1422,7 @@ class BarklyInstaller(tk.Tk):
                         "preserved where possible. Continue with the CurseForge server-pack installation?",
                     )
                     if not replace_existing:
-                        raise InterruptedError(
-                            "Server installation was cancelled; existing files were left untouched."
-                        )
+                        raise InterruptedError("Server installation was cancelled; existing files were left untouched.")
                 else:
                     replace_existing = False
                 server_dir = install_curseforge_server_pack(
@@ -1876,9 +1438,7 @@ class BarklyInstaller(tk.Tk):
                     direct_download_urls=self.config.get("curseforge_file_urls", {}),
                     manual_download_callback=self._manual_curseforge_download,
                     verified_file_pages=self.config.get("curseforge_file_pages", {}),
-                    compatibility_overrides=self.config.get(
-                        "mod_compatibility_overrides", {}
-                    ),
+                    compatibility_overrides=self.config.get("mod_compatibility_overrides", {}),
                     unknown_mod_policy=self.config.get("unknown_mod_policy", "exclude"),
                     download_manager=self.download_manager,
                     manual_selection_callback=self._select_jar_download,
@@ -1892,18 +1452,14 @@ class BarklyInstaller(tk.Tk):
                 extract_prebuilt_server_pack(
                     archive,
                     server_root,
-                    compatibility_overrides=self.config.get(
-                        "mod_compatibility_overrides", {}
-                    ),
+                    compatibility_overrides=self.config.get("mod_compatibility_overrides", {}),
                     unknown_mod_policy=self.config.get("unknown_mod_policy", "exclude"),
                     filter_report=filter_report,
                     unknown_compatibility_callback=self._approve_unknown_required_dependency,
                     expected_minecraft_version=inspection.minecraft_version,
                     expected_loader_id=inspection.loader_id,
                 )
-                if filter_report.get(
-                    "unknown_compatibility_files"
-                ) or filter_report.get("skipped_incompatible_files"):
+                if filter_report.get("unknown_compatibility_files") or filter_report.get("skipped_incompatible_files"):
                     filter_report["installation_state"] = "PENDING_REVIEW"
                     filter_report["readiness_blockers"] = [
                         f"{entry.get('filename', 'unknown file')} (project {entry.get('project_id', 'unknown')}, "
@@ -1936,17 +1492,12 @@ class BarklyInstaller(tk.Tk):
                     server_dir = detect_server_directory(server_root)
                 except FileNotFoundError:
                     server_dir = next(
-                        (
-                            path.parent
-                            for path in server_root.rglob("forge-installer.jar")
-                        ),
+                        (path.parent for path in server_root.rglob("forge-installer.jar")),
                         server_root,
                     )
                     installer_jar = server_dir / "forge-installer.jar"
                     if installer_jar.is_file():
-                        server_dir = install_forge_installer(
-                            server_dir, installer_jar, java
-                        )
+                        server_dir = install_forge_installer(server_dir, installer_jar, java)
                     elif minecraft and forge:
                         server_dir = install_forge(server_dir, minecraft, forge, java)
                     else:
@@ -1993,25 +1544,17 @@ class BarklyInstaller(tk.Tk):
                     except (OSError, ValueError):
                         compatibility_report = {}
                     compatibility_report["installation_state"] = (
-                        "STARTUP_VALIDATED"
-                        if startup_report["status"] == "startup_success"
-                        else (
-                            "STARTUP_PENDING"
-                            if startup_report["status"]
-                            == "startup_timeout_process_alive"
-                            else "STARTUP_FAILED"
-                        )
+                        "STARTUP_VALIDATED" if startup_report["status"] == "startup_success"
+                        else "STARTUP_PENDING" if startup_report["status"] == "startup_timeout_process_alive"
+                        else "STARTUP_FAILED"
                     )
                     compatibility_report["startup_validation"] = startup_report
                     if startup_report["status"] != "startup_success":
-                        compatibility_report.setdefault(
-                            "readiness_blockers", []
-                        ).append(
+                        compatibility_report.setdefault("readiness_blockers", []).append(
                             f"Server startup did not report success: {startup_report['status']}"
                         )
                     compatibility_report_path.write_text(
-                        json.dumps(compatibility_report, indent=2, sort_keys=True)
-                        + "\n",
+                        json.dumps(compatibility_report, indent=2, sort_keys=True) + "\n",
                         encoding="utf-8",
                     )
                 self._log(
@@ -2069,34 +1612,22 @@ class BarklyInstaller(tk.Tk):
                     )
                 if startup_report["status"] == "startup_success":
                     startup_ready = True
-                    self._log(
-                        "Server startup validation succeeded; the validation server was stopped."
-                    )
+                    self._log("Server startup validation succeeded; the validation server was stopped.")
                 else:
                     startup_ready = False
-            self._log(
-                f"Server configured for Minecraft {minecraft or 'pack-declared version'} / loader {inspection.loader_id or 'included files'}."
-            )
+            self._log(f"Server configured for Minecraft {minecraft or 'pack-declared version'} / loader {inspection.loader_id or 'included files'}.")
             self.controller = ServerController(server_dir, java, settings["ram"])
             if settings["validate_startup"] and startup_validation_process is not None:
-                self.controller.adopt(
-                    startup_validation_process, startup_validation_output
-                )
+                self.controller.adopt(startup_validation_process, startup_validation_output)
             report_path = server_dir / "mod_filter_report.json"
             if report_path.is_file():
                 try:
-                    compatibility_report = json.loads(
-                        report_path.read_text(encoding="utf-8")
-                    )
+                    compatibility_report = json.loads(report_path.read_text(encoding="utf-8"))
                 except (OSError, ValueError):
                     compatibility_report = {}
-                compatibility_report["installation_state"] = (
-                    "READY" if startup_ready else "STARTUP_PENDING"
-                )
+                compatibility_report["installation_state"] = "READY" if startup_ready else "STARTUP_PENDING"
                 compatibility_report["startup_validation"] = (
-                    startup_report
-                    if settings["validate_startup"]
-                    else {"status": "not_run"}
+                    startup_report if settings["validate_startup"] else {"status": "not_run"}
                 )
                 if not startup_ready:
                     compatibility_report.setdefault("readiness_blockers", []).append(
@@ -2125,9 +1656,7 @@ class BarklyInstaller(tk.Tk):
                         "An existing world was found. It will be backed up before replacement. Replace it?",
                     )
                     if not replace_world:
-                        self._log(
-                            "Keeping the existing world; replacement was declined."
-                        )
+                        self._log("Keeping the existing world; replacement was declined.")
                 if not (server_dir / "world").exists() or replace_world:
                     self._set_status("Installing Barkly world")
                     install_world(
@@ -2143,9 +1672,7 @@ class BarklyInstaller(tk.Tk):
             self._configure_network(server_dir)
             if startup_ready:
                 self._set_status("Ready to start")
-                self._log(
-                    "Installation complete. Server startup validation succeeded; use Start Server when ready."
-                )
+                self._log("Installation complete. Server startup validation succeeded; use Start Server when ready.")
             else:
                 self._set_status("Startup validation pending — NOT READY")
                 self._log(
@@ -2166,9 +1693,7 @@ class BarklyInstaller(tk.Tk):
         """Surface real backend compatibility results in the Activity & Reports view."""
         report_path = Path(server_dir) / "mod_filter_report.json"
         if not report_path.is_file():
-            self._log(
-                "Compatibility report was not produced by this server-pack format."
-            )
+            self._log("Compatibility report was not produced by this server-pack format.")
             return
         try:
             report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -2176,9 +1701,7 @@ class BarklyInstaller(tk.Tk):
             self._log(f"WARNING: Could not read compatibility report: {exc}")
             return
         self._log("Compatibility report summary:")
-        self._log(
-            f"  Unknown compatibility policy: {report.get('unknown_mod_policy', 'not recorded')}"
-        )
+        self._log(f"  Unknown compatibility policy: {report.get('unknown_mod_policy', 'not recorded')}")
         summary = report.get("summary", {})
         for key, label in (
             ("files_discovered", "Files discovered"),
@@ -2189,14 +1712,8 @@ class BarklyInstaller(tk.Tk):
             ("client_only_files", "Client-only files"),
             ("incompatible_files", "Incompatible files"),
             ("manual_review_files", "Files requiring manual review"),
-            (
-                "dependencies_satisfied_by_standalone_providers",
-                "Dependencies satisfied by standalone providers",
-            ),
-            (
-                "dependencies_satisfied_by_embedded_providers",
-                "Dependencies satisfied by embedded providers",
-            ),
+            ("dependencies_satisfied_by_standalone_providers", "Dependencies satisfied by standalone providers"),
+            ("dependencies_satisfied_by_embedded_providers", "Dependencies satisfied by embedded providers"),
             ("inspection_cache_hits", "Inspection evidence cache hits"),
             ("inspection_cache_misses", "New archive inspections"),
             ("inspection_cache_invalidated", "Inspection cache entries invalidated"),
@@ -2204,14 +1721,8 @@ class BarklyInstaller(tk.Tk):
             ("required_dependencies_installed", "Required dependencies installed"),
             ("server_only_mods_installed", "Server-only mods installed"),
             ("client_and_server_mods_installed", "Client-and-server mods installed"),
-            (
-                "unknown_mods_awaiting_review",
-                "Mods awaiting server-compatibility review",
-            ),
-            (
-                "prebuilt_mods_replaced_by_manifest",
-                "Bundled mods replaced by pinned manifest files",
-            ),
+            ("unknown_mods_awaiting_review", "Mods awaiting server-compatibility review"),
+            ("prebuilt_mods_replaced_by_manifest", "Bundled mods replaced by pinned manifest files"),
             ("client_only_mods_excluded", "Client-only mods excluded"),
             ("incompatible_mods_excluded", "Incompatible mods excluded"),
             ("optional_dependencies_skipped", "Optional dependencies skipped"),
@@ -2221,9 +1732,7 @@ class BarklyInstaller(tk.Tk):
             if key in summary:
                 self._log(f"  {label}: {summary[key]}")
         if summary.get("cached_files_are_not_necessarily_installed"):
-            self._log(
-                "  Note: a cached file is not necessarily installed; each file still passes validation and policy."
-            )
+            self._log("  Note: a cached file is not necessarily installed; each file still passes validation and policy.")
         for cause, count in sorted(report.get("unknown_reason_groups", {}).items()):
             self._log(f"  UNKNOWN review group — {cause}: {count}")
         unknown_entries = report.get("unknown_compatibility_files", [])
@@ -2259,9 +1768,7 @@ class BarklyInstaller(tk.Tk):
             if evidence:
                 self._log(f"    Evidence: {evidence}")
             if entry.get("review_archive"):
-                self._log(
-                    f"    Preserved for review (not installed): {entry['review_archive']}"
-                )
+                self._log(f"    Preserved for review (not installed): {entry['review_archive']}")
 
     def _finish_install(self):
         self._install_running = False
@@ -2279,39 +1786,24 @@ class BarklyInstaller(tk.Tk):
             wan_address = "unavailable"
             self._log(f"Public IP lookup failed: {exc}")
         self._log(f"LAN connection: {lan_address}:25565")
-        self._log(
-            f"Public connection: {wan_address}:25565 (requires router/NAT forwarding)"
-        )
-        if self._confirm(
-            "Windows Firewall", "Add the inbound TCP 25565 Windows Firewall rule?"
-        ):
+        self._log(f"Public connection: {wan_address}:25565 (requires router/NAT forwarding)")
+        if self._confirm("Windows Firewall", "Add the inbound TCP 25565 Windows Firewall rule?"):
             try:
                 self._log(ensure_firewall_rule(25565))
             except (OSError, RuntimeError) as exc:
                 self._log(f"Firewall configuration failed: {exc}")
-        if self._confirm(
-            "Router UPnP", "Ask your router to forward TCP port 25565 using UPnP?"
-        ):
-            result = add_tcp_mapping(
-                25565, lan_address if lan_address != "unavailable" else None
-            )
+        if self._confirm("Router UPnP", "Ask your router to forward TCP port 25565 using UPnP?"):
+            result = add_tcp_mapping(25565, lan_address if lan_address != "unavailable" else None)
             self._log("UPnP: " + result.get("message", result.get("status", "unknown")))
             external_ip = result.get("external_ip")
-            if possible_double_nat(
-                external_ip, wan_address if wan_address != "unavailable" else None
-            ):
-                self._log(
-                    "Possible double NAT or CGNAT detected; router forwarding may not be reachable from the internet."
-                )
+            if possible_double_nat(external_ip, wan_address if wan_address != "unavailable" else None):
+                self._log("Possible double NAT or CGNAT detected; router forwarding may not be reachable from the internet.")
         else:
             self._log("UPnP was not requested. No router settings were changed.")
 
     def _start_server(self):
         if not self.controller:
-            messagebox.showerror(
-                "Server not installed",
-                "Complete server installation before starting it.",
-            )
+            messagebox.showerror("Server not installed", "Complete server installation before starting it.")
             return
         try:
             if self.controller.is_running():
@@ -2338,10 +1830,7 @@ class BarklyInstaller(tk.Tk):
 
     def _restart_server(self):
         if not self.controller:
-            messagebox.showerror(
-                "Server not installed",
-                "Complete server installation before restarting it.",
-            )
+            messagebox.showerror("Server not installed", "Complete server installation before restarting it.")
             return
         self._stop_server()
         self.after(500, self._start_server)
@@ -2351,16 +1840,14 @@ class BarklyInstaller(tk.Tk):
             lines = list(self.controller.output)
             if self._console_cursor > len(lines):
                 self._console_cursor = 0
-            for line in lines[self._console_cursor :]:
+            for line in lines[self._console_cursor:]:
                 self._append_log(line)
             self._console_cursor = len(lines)
             running = self.controller.is_running()
             if self._was_running and not running:
                 process = self.controller.process
                 code = process.poll() if process else None
-                self.status.set(
-                    "Server stopped" if code == 0 else f"Server crashed (exit {code})"
-                )
+                self.status.set("Server stopped" if code == 0 else f"Server crashed (exit {code})")
                 self._append_log(f"Server process exited with status {code}.")
                 self._was_running = False
             elif running:
@@ -2377,32 +1864,22 @@ class BarklyInstaller(tk.Tk):
         hostname = self._ddns_hostname()
         password = self.ddns_password.get()
         if not hostname or not password:
-            messagebox.showerror(
-                "DDNS settings required",
-                "Enter a hostname and Namecheap Dynamic DNS password.",
-            )
+            messagebox.showerror("DDNS settings required", "Enter a hostname and Namecheap Dynamic DNS password.")
             return
         try:
             self._save_settings()
             self._store_ddns_secret(hostname, password)
         except Exception as exc:
-            messagebox.showerror(
-                "Could not save credentials",
-                f"Windows credential storage failed: {exc}",
-            )
+            messagebox.showerror("Could not save credentials", f"Windows credential storage failed: {exc}")
             return
-        threading.Thread(
-            target=self._ddns_worker, args=(hostname, password), daemon=True
-        ).start()
+        threading.Thread(target=self._ddns_worker, args=(hostname, password), daemon=True).start()
 
     def _ddns_worker(self, hostname, password):
         try:
             address = update_ddns(hostname, password)
             resolved = verify_ddns(hostname)
             if resolved != address:
-                raise RuntimeError(
-                    f"DDNS update returned {address}, but DNS currently resolves to {resolved}."
-                )
+                raise RuntimeError(f"DDNS update returned {address}, but DNS currently resolves to {resolved}.")
             self._log(f"Namecheap DDNS verified for {hostname} ({resolved}).")
             self.after(0, self.ddns_password.set, "")
         except Exception as exc:
@@ -2418,15 +1895,9 @@ class BarklyInstaller(tk.Tk):
 
                 password = keyring.get_password(KEYRING_SERVICE, hostname)
                 if password:
-                    threading.Thread(
-                        target=self._ddns_if_changed,
-                        args=(hostname, password),
-                        daemon=True,
-                    ).start()
+                    threading.Thread(target=self._ddns_if_changed, args=(hostname, password), daemon=True).start()
                 else:
-                    self._append_log(
-                        "Automatic DDNS update is enabled, but no saved credential was found."
-                    )
+                    self._append_log("Automatic DDNS update is enabled, but no saved credential was found.")
             except Exception as exc:
                 self._append_log(f"Automatic DDNS credential lookup failed: {exc}")
         try:
@@ -2452,13 +1923,9 @@ class BarklyInstaller(tk.Tk):
             updated_ip = update_ddns(hostname, password)
             resolved_ip = verify_ddns(hostname)
             if updated_ip != resolved_ip:
-                raise RuntimeError(
-                    f"DDNS updated to {updated_ip}, but DNS resolves to {resolved_ip}."
-                )
+                raise RuntimeError(f"DDNS updated to {updated_ip}, but DNS resolves to {resolved_ip}.")
             self._last_ddns_ip = current_ip
-            self._log(
-                f"Namecheap DDNS updated after public IP change: {hostname} ({resolved_ip})."
-            )
+            self._log(f"Namecheap DDNS updated after public IP change: {hostname} ({resolved_ip}).")
         except Exception as exc:
             self.logger.exception("Automatic Namecheap DDNS update failed")
             self._log(f"Automatic Namecheap DDNS update failed: {exc}")

@@ -21,9 +21,7 @@ def update(hostname: str, password: str) -> str:
             timeout=30,
         )
     except requests.RequestException:
-        raise RuntimeError(
-            "Namecheap DDNS request failed. Check the network and DDNS settings."
-        ) from None
+        raise RuntimeError("Namecheap DDNS request failed. Check the network and DDNS settings.") from None
     if not 200 <= response.status_code < 300:
         raise RuntimeError(f"Namecheap DDNS returned HTTP {response.status_code}.")
     text = response.text

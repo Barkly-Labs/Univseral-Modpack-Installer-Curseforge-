@@ -1,5 +1,4 @@
 """Centralized asynchronous console/file logging for Barkly Server Installer."""
-
 from __future__ import annotations
 
 import logging
@@ -25,36 +24,18 @@ _COLORAMA_INITIALIZED = False
 
 # ANSI fallback keeps color support useful if Colorama is unavailable.
 _ANSI = {
-    "reset": "\033[0m",
-    "bold": "\033[1m",
-    "dim": "\033[2m",
-    "gray": "\033[90m",
-    "cyan": "\033[96m",
-    "green": "\033[92m",
-    "yellow": "\033[93m",
-    "red": "\033[91m",
-    "blue": "\033[94m",
-    "purple": "\033[95m",
-    "magenta": "\033[95m",
-    "pink": "\033[95m",
+    "reset": "\033[0m", "bold": "\033[1m", "dim": "\033[2m",
+    "gray": "\033[90m", "cyan": "\033[96m", "green": "\033[92m",
+    "yellow": "\033[93m", "red": "\033[91m", "blue": "\033[94m",
+    "purple": "\033[95m", "magenta": "\033[95m", "pink": "\033[95m",
 }
 
 _CATEGORY_COLORS = {
-    "DEBUG": "gray",
-    "INFO": "cyan",
-    "SUCCESS": "green",
-    "WARNING": "yellow",
-    "ERROR": "red",
-    "CRITICAL": "red_bold",
-    "DOWNLOAD": "blue",
-    "CACHE": "purple",
-    "INSPECT": "magenta",
-    "DEPENDENCY": "cyan",
-    "COMPAT": "pink",
-    "FORGE": "yellow",
-    "STARTUP": "green",
-    "INSTALL": "green",
-    "MANIFEST": "cyan",
+    "DEBUG": "gray", "INFO": "cyan", "SUCCESS": "green",
+    "WARNING": "yellow", "ERROR": "red", "CRITICAL": "red_bold",
+    "DOWNLOAD": "blue", "CACHE": "purple", "INSPECT": "magenta",
+    "DEPENDENCY": "cyan", "COMPAT": "pink", "FORGE": "yellow",
+    "STARTUP": "green", "INSTALL": "green", "MANIFEST": "cyan",
     "SERVER": "green",
 }
 
@@ -81,61 +62,17 @@ def _category(record: logging.LogRecord) -> str:
     rules = (
         ("DOWNLOAD", ("files processed", "downloads processed", "download progress")),
         ("INSPECT", ("archives inspected", "jars inspected", "files inspected")),
-        (
-            "INSTALL",
-            ("mods approved for installation", "mods installed", "files installed"),
-        ),
+        ("INSTALL", ("mods approved for installation", "mods installed", "files installed")),
         ("CACHE", ("cache hit", "cached", "reusing verified cached", "cache entry")),
         ("DOWNLOAD", ("download", "downloading", "downloaded", "browser-assisted")),
-        (
-            "INSPECT",
-            (
-                "inspect",
-                "inspection",
-                "archive metadata",
-                "mods.toml",
-                "fabric.mod.json",
-            ),
-        ),
-        (
-            "COMPAT",
-            (
-                "compatibility",
-                "client-only",
-                "both-side",
-                "server-only",
-                "server compatible",
-            ),
-        ),
-        (
-            "DEPENDENCY",
-            ("dependenc", "jar-in-jar", "embedded provider", "required mod"),
-        ),
+        ("INSPECT", ("inspect", "inspection", "archive metadata", "mods.toml", "fabric.mod.json")),
+        ("COMPAT", ("compatibility", "client-only", "both-side", "server-only", "server compatible")),
+        ("DEPENDENCY", ("dependenc", "jar-in-jar", "embedded provider", "required mod")),
         ("MANIFEST", ("manifest", "modpack metadata", "pack discovery")),
         ("STARTUP", ("startup", "server process", "server started", "server stopped")),
         ("FORGE", ("forge", "eula", "server properties")),
-        (
-            "SUCCESS",
-            (
-                "successfully",
-                "completed successfully",
-                "validated successfully",
-                "approved for server",
-                "installation complete",
-                " ready",
-            ),
-        ),
-        (
-            "INSTALL",
-            (
-                " installed",
-                "installing",
-                "installation stage",
-                "mods approved for installation",
-                "mods installed",
-                "files installed",
-            ),
-        ),
+        ("SUCCESS", ("successfully", "completed successfully", "validated successfully", "approved for server", "installation complete", " ready")),
+        ("INSTALL", (" installed", "installing", "installation stage", "mods approved for installation", "mods installed", "files installed")),
     )
     for category, needles in rules:
         if any(needle in message for needle in needles):
@@ -146,14 +83,10 @@ def _category(record: logging.LogRecord) -> str:
 def _color_code(name: str) -> str:
     if Fore is not None and Style is not None:
         color_map = {
-            "gray": Fore.LIGHTBLACK_EX,
-            "cyan": Fore.LIGHTCYAN_EX,
-            "green": Fore.LIGHTGREEN_EX,
-            "yellow": Fore.LIGHTYELLOW_EX,
-            "red": Fore.LIGHTRED_EX,
-            "blue": Fore.LIGHTBLUE_EX,
-            "purple": Fore.MAGENTA,
-            "magenta": Fore.LIGHTMAGENTA_EX,
+            "gray": Fore.LIGHTBLACK_EX, "cyan": Fore.LIGHTCYAN_EX,
+            "green": Fore.LIGHTGREEN_EX, "yellow": Fore.LIGHTYELLOW_EX,
+            "red": Fore.LIGHTRED_EX, "blue": Fore.LIGHTBLUE_EX,
+            "purple": Fore.MAGENTA, "magenta": Fore.LIGHTMAGENTA_EX,
             "pink": Fore.LIGHTMAGENTA_EX,
         }
         if name == "red_bold":
@@ -171,10 +104,7 @@ class ConsoleFormatter(logging.Formatter):
         super().__init__()
         self.stream = stream
         if force_color is None:
-            force_color = (
-                bool(getattr(stream, "isatty", lambda: False)())
-                and "NO_COLOR" not in os.environ
-            )
+            force_color = bool(getattr(stream, "isatty", lambda: False)()) and "NO_COLOR" not in os.environ
         self.use_color = bool(force_color)
 
     def format(self, record: logging.LogRecord) -> str:
@@ -208,66 +138,22 @@ class PlainFormatter(logging.Formatter):
 def color_tag_for_message(message: str) -> str:
     """Return a semantic Tk text tag for a log line (GUI compatibility)."""
     value = str(message).strip().lower()
-    if any(
-        token in value
-        for token in (
-            "error",
-            "failed",
-            "failure",
-            "exception",
-            "traceback",
-            "could not",
-            "cannot",
-        )
-    ):
+    if any(token in value for token in ("error", "failed", "failure", "exception", "traceback", "could not", "cannot")):
         return "error"
-    if any(
-        token in value
-        for token in ("warning", "warn:", "skipped", "optional dependency")
-    ):
+    if any(token in value for token in ("warning", "warn:", "skipped", "optional dependency")):
         return "warning"
-    if any(
-        token in value
-        for token in (
-            "success",
-            "completed",
-            "validated",
-            "installed",
-            "ready",
-            "finished",
-        )
-    ):
+    if any(token in value for token in ("success", "completed", "validated", "installed", "ready", "finished")):
         return "success"
-    if any(
-        token in value
-        for token in (
-            "download",
-            "downloading",
-            "cached",
-            "cache hit",
-            "curseforge",
-            "browser",
-        )
-    ):
+    if any(token in value for token in ("download", "downloading", "cached", "cache hit", "curseforge", "browser")):
         return "download"
-    if any(
-        token in value
-        for token in ("dependency", "mod id", "forge", "minecraft", "modpack")
-    ):
+    if any(token in value for token in ("dependency", "mod id", "forge", "minecraft", "modpack")):
         return "dependency"
     if any(token in value for token in ("server", "started", "stopped", "console")):
         return "server"
     return "normal"
 
 
-def log_event(
-    logger: logging.Logger,
-    category: str,
-    message: str,
-    *args,
-    level: int = logging.INFO,
-    **kwargs,
-) -> None:
+def log_event(logger: logging.Logger, category: str, message: str, *args, level: int = logging.INFO, **kwargs) -> None:
     """Emit an explicitly categorized event through the shared Barkly logger."""
     logger.log(level, message, *args, extra={"category": category}, **kwargs)
 
@@ -288,12 +174,7 @@ def _initialize_colorama_once() -> None:
         _COLORAMA_INITIALIZED = True
 
 
-def setup(
-    log_dir: Path,
-    *,
-    console_stream: TextIO | None = None,
-    force_color: bool | None = None,
-) -> logging.Logger:
+def setup(log_dir: Path, *, console_stream: TextIO | None = None, force_color: bool | None = None) -> logging.Logger:
     """Configure the one shared logger with queued console and plain file sinks.
 
     Queueing keeps slow terminal/file writes off the download and installation
@@ -327,21 +208,15 @@ def setup(
     console_handler.setLevel(logging.DEBUG)
     console_handler.setFormatter(ConsoleFormatter(stream, force_color=force_color))
 
-    file_handler = logging.FileHandler(
-        log_dir / "barkly-installer.log", encoding="utf-8"
-    )
+    file_handler = logging.FileHandler(log_dir / "barkly-installer.log", encoding="utf-8")
     file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(
-        PlainFormatter("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S")
-    )
+    file_handler.setFormatter(PlainFormatter("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S"))
 
     log_queue: queue.Queue[logging.LogRecord] = queue.Queue(-1)
     queue_handler = QueueHandler(log_queue)
     queue_handler.setLevel(logging.DEBUG)
     queue_handler._barkly_owned = True
-    listener = QueueListener(
-        log_queue, console_handler, file_handler, respect_handler_level=True
-    )
+    listener = QueueListener(log_queue, console_handler, file_handler, respect_handler_level=True)
     listener.start()
     logger.addHandler(queue_handler)
     logger._barkly_listener = listener

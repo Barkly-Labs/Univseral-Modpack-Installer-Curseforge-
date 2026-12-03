@@ -41,7 +41,9 @@ def _version_key(value: str) -> tuple:
         else:
             qualifier = _VERSION_QUALIFIERS.get(token)
             key.append(
-                (0, (0, qualifier)) if qualifier is not None else (0, (1, token))
+                (0, (0, qualifier))
+                if qualifier is not None
+                else (0, (1, token))
             )
     while key and key[-1] == (1, 0):
         key.pop()
@@ -93,11 +95,7 @@ def version_satisfies(version: str, version_range: str) -> bool | None:
         opening, closing = interval[0], interval[-1]
         parts = interval[1:-1].split(",", 1)
         if len(parts) == 1:
-            if (
-                opening == "["
-                and closing == "]"
-                and _compare_versions(version, parts[0]) == 0
-            ):
+            if opening == "[" and closing == "]" and _compare_versions(version, parts[0]) == 0:
                 return True
             continue
         lower, upper = (part.strip() for part in parts)
@@ -133,11 +131,8 @@ def _jarjar_metadata_by_path(archive: zipfile.ZipFile) -> dict[str, dict]:
     """Read Forge's Jar-in-Jar artifact coordinates and negotiated versions."""
     try:
         metadata_name = next(
-            (
-                name
-                for name in archive.namelist()
-                if name.casefold() == "meta-inf/jarjar/metadata.json"
-            ),
+            (name for name in archive.namelist()
+             if name.casefold() == "meta-inf/jarjar/metadata.json"),
             None,
         )
         if not metadata_name:
@@ -174,7 +169,6 @@ def _embedded_providers_compatible(left: dict, right: dict) -> bool:
     at least one bundled artifact version satisfies every declared JarJar range.
     If no ranges are present, all bundled versions must be identical and known.
     """
-
     def providers(entry):
         values = entry.get("embedded_providers")
         return values if isinstance(values, list) and values else [entry]
@@ -187,11 +181,7 @@ def _embedded_providers_compatible(left: dict, right: dict) -> bool:
     artifact_versions = []
     mod_versions = []
     for provider in all_providers:
-        jarjar = (
-            provider.get("jarjar", {})
-            if isinstance(provider.get("jarjar"), dict)
-            else {}
-        )
+        jarjar = provider.get("jarjar", {}) if isinstance(provider.get("jarjar"), dict) else {}
         group, artifact = jarjar.get("group", ""), jarjar.get("artifact", "")
         if group or artifact:
             if not group or not artifact:
@@ -236,16 +226,14 @@ def _read_jarjar_libraries(
         group, artifact = metadata.get("group", ""), metadata.get("artifact", "")
         if not group or not artifact:
             continue
-        records.append(
-            {
-                **metadata,
-                "group": group,
-                "artifact": artifact,
-                "file": parent_name,
-                "embedded_path": actual_path,
-                "embedded": True,
-            }
-        )
+        records.append({
+            **metadata,
+            "group": group,
+            "artifact": artifact,
+            "file": parent_name,
+            "embedded_path": actual_path,
+            "embedded": True,
+        })
         try:
             info = archive.getinfo(actual_path)
             if info.file_size > 64 * 1024 * 1024:
@@ -273,46 +261,37 @@ def _jarjar_library_conflicts(libraries: list[dict]) -> list[dict]:
     for (group, artifact), providers in grouped.items():
         ranges = [
             str(item.get("version_range", "")).strip()
-            for item in providers
-            if item.get("version_range")
+            for item in providers if item.get("version_range")
         ]
-        versions = list(
-            dict.fromkeys(
-                str(item.get("artifact_version", "")).strip()
-                for item in providers
-                if item.get("artifact_version")
-            )
-        )
+        versions = list(dict.fromkeys(
+            str(item.get("artifact_version", "")).strip()
+            for item in providers if item.get("artifact_version")
+        ))
         if ranges:
             compatible = bool(versions) and any(
-                all(
-                    version_satisfies(version, constraint) is True
-                    for constraint in ranges
-                )
+                all(version_satisfies(version, constraint) is True for constraint in ranges)
                 for version in versions
             )
         else:
             compatible = bool(versions) and len(versions) == 1
         if not compatible:
-            conflicts.append(
-                {
-                    "type": "jarjar_version_conflict",
-                    "coordinate": f"{group}:{artifact}",
-                    "providers": [
-                        {
-                            "file": item.get("file"),
-                            "version": item.get("artifact_version") or None,
-                            "version_range": item.get("version_range") or None,
-                            "path": item.get("embedded_path"),
-                        }
-                        for item in providers
-                    ],
-                    "detail": (
-                        f"Jar-in-Jar library {group}:{artifact} has no bundled version "
-                        "that satisfies every declared version range."
-                    ),
-                }
-            )
+            conflicts.append({
+                "type": "jarjar_version_conflict",
+                "coordinate": f"{group}:{artifact}",
+                "providers": [
+                    {
+                        "file": item.get("file"),
+                        "version": item.get("artifact_version") or None,
+                        "version_range": item.get("version_range") or None,
+                        "path": item.get("embedded_path"),
+                    }
+                    for item in providers
+                ],
+                "detail": (
+                    f"Jar-in-Jar library {group}:{artifact} has no bundled version "
+                    "that satisfies every declared version range."
+                ),
+            })
     return conflicts
 
 
@@ -322,13 +301,14 @@ def read_jarjar_libraries(
 ) -> list[dict]:
     """Read JarJar library metadata without inventing Forge mod IDs for libraries."""
     path = Path(source)
-    excluded = {Path(item).expanduser().resolve() for item in (exclude_files or set())}
+    excluded = {
+        Path(item).expanduser().resolve() for item in (exclude_files or set())
+    }
     if path.is_file():
         jar_paths = [path] if path.suffix.casefold() == ".jar" else []
     elif path.is_dir():
         jar_paths = [
-            item
-            for item in sorted(path.glob("*.jar"))
+            item for item in sorted(path.glob("*.jar"))
             if item.resolve() not in excluded
         ]
     else:
@@ -343,9 +323,7 @@ def read_jarjar_libraries(
     return libraries
 
 
-def _read_embedded_mods(
-    archive: zipfile.ZipFile, parent_name: str, depth: int = 0
-) -> list[dict]:
+def _read_embedded_mods(archive: zipfile.ZipFile, parent_name: str, depth: int = 0) -> list[dict]:
     """Read actual Forge mod IDs from nested JARs; libraries without mods.toml
     remain JarJar artifacts, not synthetic independent mods.
     """
@@ -359,8 +337,7 @@ def _read_embedded_mods(
     # Forge only loads nested archives listed by its JarJar metadata file.
     # A random JAR under META-INF/jarjar is not automatically an installed mod.
     embedded_names = [
-        name
-        for name in names
+        name for name in names
         if name.casefold() in jarjar_metadata
         and name.casefold().endswith(".jar")
         and not name.endswith("/")
@@ -373,21 +350,11 @@ def _read_embedded_mods(
                 continue
             payload = archive.read(embedded_name)
             with zipfile.ZipFile(io.BytesIO(payload)) as nested:
-                metadata_name = next(
-                    (
-                        name
-                        for name in (
-                            "META-INF/mods.toml",
-                            "META-INF/neoforge.mods.toml",
-                        )
-                        if name in nested.namelist()
-                    ),
-                    None,
-                )
+                metadata_name = next((name for name in (
+                    "META-INF/mods.toml", "META-INF/neoforge.mods.toml"
+                ) if name in nested.namelist()), None)
                 if metadata_name:
-                    metadata = tomllib.loads(
-                        nested.read(metadata_name).decode("utf-8-sig")
-                    )
+                    metadata = tomllib.loads(nested.read(metadata_name).decode("utf-8-sig"))
                     mods = metadata.get("mods", [])
                     dependencies = metadata.get("dependencies", {})
                     if isinstance(mods, list) and isinstance(dependencies, dict):
@@ -401,19 +368,15 @@ def _read_embedded_mods(
                             if version.startswith("${"):
                                 version = ""
                             jarjar = jarjar_metadata.get(embedded_name.casefold(), {})
-                            found.append(
-                                {
-                                    "mod_id": mod_id,
-                                    "version": version
-                                    or jarjar.get("artifact_version", ""),
-                                    "dependencies": dependencies.get(mod_id, [])
-                                    or dependencies.get(str(mod.get("modId", "")), []),
-                                    "file": parent_name,
-                                    "embedded": True,
-                                    "embedded_path": embedded_name,
-                                    "jarjar": jarjar,
-                                }
-                            )
+                            found.append({
+                                "mod_id": mod_id,
+                                "version": version or jarjar.get("artifact_version", ""),
+                                "dependencies": dependencies.get(mod_id, []) or dependencies.get(str(mod.get("modId", "")), []),
+                                "file": parent_name,
+                                "embedded": True,
+                                "embedded_path": embedded_name,
+                                "jarjar": jarjar,
+                            })
                 found.extend(_read_embedded_mods(nested, parent_name, depth + 1))
         except (OSError, zipfile.BadZipFile, EOFError, UnicodeDecodeError, ValueError):
             continue
@@ -427,7 +390,10 @@ def read_mod_metadata(
     installed: dict[str, dict] = {}
     issues: list[dict] = []
     source = Path(mods_directory)
-    excluded = {Path(path).expanduser().resolve() for path in (exclude_files or set())}
+    excluded = {
+        Path(path).expanduser().resolve()
+        for path in (exclude_files or set())
+    }
     if source.is_file():
         if source.suffix.casefold() != ".jar":
             return installed, issues
@@ -455,28 +421,23 @@ def read_mod_metadata(
                     elif _embedded_providers_compatible(previous, embedded):
                         providers = previous.get("embedded_providers")
                         if not isinstance(providers, list):
-                            providers = [
-                                {
-                                    key: value
-                                    for key, value in previous.items()
-                                    if key != "embedded_providers"
-                                }
-                            ]
+                            providers = [{
+                                key: value for key, value in previous.items()
+                                if key != "embedded_providers"
+                            }]
                         providers.append(embedded)
                         previous["embedded_providers"] = providers
                     else:
-                        issues.append(
-                            {
-                                "type": "duplicate_mod_id",
-                                "file": jar_path.name,
-                                "detail": (
-                                    f"Conflicting providers for mod ID '{mod_id}' are present in "
-                                    f"{previous['file']} and {jar_path.name}; embedded library "
-                                    "versions or Jar-in-Jar ranges do not permit a common provider, "
-                                    "or a standalone mod ID is duplicated."
-                                ),
-                            }
-                        )
+                        issues.append({
+                            "type": "duplicate_mod_id",
+                            "file": jar_path.name,
+                            "detail": (
+                                f"Conflicting providers for mod ID '{mod_id}' are present in "
+                                f"{previous['file']} and {jar_path.name}; embedded library "
+                                "versions or Jar-in-Jar ranges do not permit a common provider, "
+                                "or a standalone mod ID is duplicated."
+                            ),
+                        })
                 metadata_name = next(
                     (
                         name
@@ -494,24 +455,20 @@ def read_mod_metadata(
                             archive.read(metadata_name).decode("utf-8-sig")
                         )
                     except (UnicodeDecodeError, ValueError) as exc:
-                        issues.append(
-                            {
-                                "type": "metadata_parse_error",
-                                "file": jar_path.name,
-                                "detail": f"{metadata_name}: {exc}",
-                            }
-                        )
+                        issues.append({
+                            "type": "metadata_parse_error",
+                            "file": jar_path.name,
+                            "detail": f"{metadata_name}: {exc}",
+                        })
                         continue
                     mods = metadata.get("mods", [])
                     dependencies = metadata.get("dependencies", {})
                     if not isinstance(mods, list) or not isinstance(dependencies, dict):
-                        issues.append(
-                            {
-                                "type": "metadata_shape_error",
-                                "file": jar_path.name,
-                                "detail": f"{metadata_name} has invalid mods/dependencies tables.",
-                            }
-                        )
+                        issues.append({
+                            "type": "metadata_shape_error",
+                            "file": jar_path.name,
+                            "detail": f"{metadata_name} has invalid mods/dependencies tables.",
+                        })
                         continue
                     fallback_version = _read_manifest_version(archive)
                     for mod in mods:
@@ -537,16 +494,14 @@ def read_mod_metadata(
                         }
                         previous = installed.get(mod_id)
                         if previous is not None:
-                            issues.append(
-                                {
-                                    "type": "duplicate_mod_id",
-                                    "file": jar_path.name,
-                                    "detail": (
-                                        f"Duplicate mod ID '{mod_id}' is present in "
-                                        f"{previous['file']} and {jar_path.name}."
-                                    ),
-                                }
-                            )
+                            issues.append({
+                                "type": "duplicate_mod_id",
+                                "file": jar_path.name,
+                                "detail": (
+                                    f"Duplicate mod ID '{mod_id}' is present in "
+                                    f"{previous['file']} and {jar_path.name}."
+                                ),
+                            })
                         else:
                             installed[mod_id] = details
                     continue
@@ -556,23 +511,17 @@ def read_mod_metadata(
                 except KeyError:
                     continue
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                    issues.append(
-                        {
-                            "type": "metadata_parse_error",
-                            "file": jar_path.name,
-                            "detail": f"mcmod.info: {exc}",
-                        }
-                    )
+                    issues.append({
+                        "type": "metadata_parse_error",
+                        "file": jar_path.name,
+                        "detail": f"mcmod.info: {exc}",
+                    })
                     continue
                 entries = legacy if isinstance(legacy, list) else [legacy]
                 for entry in entries:
                     if not isinstance(entry, dict):
                         continue
-                    mod_id = (
-                        str(entry.get("modid", entry.get("modId", "")))
-                        .strip()
-                        .casefold()
-                    )
+                    mod_id = str(entry.get("modid", entry.get("modId", ""))).strip().casefold()
                     if mod_id:
                         details = {
                             "version": str(entry.get("version", "")).strip(),
@@ -581,29 +530,23 @@ def read_mod_metadata(
                         }
                         previous = installed.get(mod_id)
                         if previous is not None:
-                            issues.append(
-                                {
-                                    "type": "duplicate_mod_id",
-                                    "file": jar_path.name,
-                                    "detail": (
-                                        f"Duplicate mod ID '{mod_id}' is present in "
-                                        f"{previous['file']} and {jar_path.name}."
-                                    ),
-                                }
-                            )
+                            issues.append({
+                                "type": "duplicate_mod_id",
+                                "file": jar_path.name,
+                                "detail": (
+                                    f"Duplicate mod ID '{mod_id}' is present in "
+                                    f"{previous['file']} and {jar_path.name}."
+                                ),
+                            })
                         else:
                             installed[mod_id] = details
         except (OSError, zipfile.BadZipFile, EOFError) as exc:
-            issues.append(
-                {
-                    "type": "archive_read_error",
-                    "file": jar_path.name,
-                    "detail": str(exc),
-                }
-            )
-    issues.extend(
-        _jarjar_library_conflicts(read_jarjar_libraries(source, exclude_files))
-    )
+            issues.append({
+                "type": "archive_read_error",
+                "file": jar_path.name,
+                "detail": str(exc),
+            })
+    issues.extend(_jarjar_library_conflicts(read_jarjar_libraries(source, exclude_files)))
     return installed, issues
 
 
@@ -613,13 +556,11 @@ def build_provider_index(mods_directory: str | Path) -> dict:
     return {
         "mods": mods,
         "standalone_mods": {
-            mod_id: provider
-            for mod_id, provider in mods.items()
+            mod_id: provider for mod_id, provider in mods.items()
             if not provider.get("embedded")
         },
         "embedded_mods": {
-            mod_id: provider
-            for mod_id, provider in mods.items()
+            mod_id: provider for mod_id, provider in mods.items()
             if provider.get("embedded")
         },
         "jarjar_libraries": read_jarjar_libraries(mods_directory),
@@ -668,22 +609,18 @@ def validate_mod_dependencies(
                 continue
             mandatory = dependency.get("mandatory", True) is not False
             version_range = str(dependency.get("versionRange", "")).strip()
-            if (
-                dependency_id not in {"minecraft", "forge"}
-                and dependency_id in installed
-            ):
+            if dependency_id not in {"minecraft", "forge"} and dependency_id in installed:
                 edges.setdefault(mod_id, set()).add(dependency_id)
             dependency_installed = (
-                dependency_id in {"minecraft", "forge"} or dependency_id in installed
+                dependency_id in {"minecraft", "forge"}
+                or dependency_id in installed
             )
             available = (
                 minecraft_version
                 if dependency_id == "minecraft"
-                else (
-                    forge_version
-                    if dependency_id == "forge"
-                    else installed.get(dependency_id, {}).get("version", "")
-                )
+                else forge_version
+                if dependency_id == "forge"
+                else installed.get(dependency_id, {}).get("version", "")
             )
             result = {
                 "mod": mod_id,
@@ -707,13 +644,11 @@ def validate_mod_dependencies(
                 continue
             if not available:
                 result["status"] = "unverified_version"
-                report["issues"].append(
-                    {
-                        "type": "unverified_installed_version",
-                        "file": mod["file"],
-                        "detail": f"Installed version is not available for {mod_id} -> {dependency_id}.",
-                    }
-                )
+                report["issues"].append({
+                    "type": "unverified_installed_version",
+                    "file": mod["file"],
+                    "detail": f"Installed version is not available for {mod_id} -> {dependency_id}.",
+                })
                 report["errors"].append(
                     f"{mod_id} ({mod['file']}) requires '{dependency_id}' "
                     f"{version_range or 'any'}, but its installed version could not be verified."
@@ -728,13 +663,11 @@ def validate_mod_dependencies(
                 )
             elif compatible is None:
                 result["status"] = "unverified_range"
-                report["issues"].append(
-                    {
-                        "type": "unverified_version_range",
-                        "file": mod["file"],
-                        "detail": f"Could not interpret version range {version_range!r} for {mod_id} -> {dependency_id}.",
-                    }
-                )
+                report["issues"].append({
+                    "type": "unverified_version_range",
+                    "file": mod["file"],
+                    "detail": f"Could not interpret version range {version_range!r} for {mod_id} -> {dependency_id}.",
+                })
                 report["errors"].append(
                     f"{mod_id} ({mod['file']}) has an unverified version range "
                     f"'{version_range}' for '{dependency_id}'."
@@ -748,7 +681,7 @@ def validate_mod_dependencies(
 
     def visit(mod_id: str):
         if mod_id in active:
-            cycle = active[active.index(mod_id) :] + [mod_id]
+            cycle = active[active.index(mod_id):] + [mod_id]
             canonical = min(
                 tuple(cycle[index:-1] + cycle[:index] + [cycle[index]])
                 for index in range(len(cycle) - 1)

@@ -9,12 +9,9 @@ def java_version(java: str | None = None):
     if not executable:
         return None
     try:
-        result = subprocess.run(
-            [executable, "-version"], capture_output=True, text=True, timeout=15
-        )
+        result = subprocess.run([executable, "-version"], capture_output=True, text=True, timeout=15)
         text = (result.stderr or "") + (result.stdout or "")
         import re
-
         match = re.search(r'version "?(\d+)(?:[._])', text)
         return int(match.group(1)) if match else None
     except (OSError, subprocess.SubprocessError):
@@ -27,9 +24,7 @@ def required_java_version(minecraft_version: str) -> int:
     if not match:
         raise ValueError(f"Unrecognized Minecraft version: {minecraft_version}")
     major, minor = int(match.group(1)), int(match.group(2))
-    if major > 1 or (
-        major == 1 and minor >= 20 and (minor > 20 or int(match.group(3) or 0) >= 5)
-    ):
+    if major > 1 or (major == 1 and minor >= 20 and (minor > 20 or int(match.group(3) or 0) >= 5)):
         return 21
     if major == 1 and minor >= 18:
         return 17

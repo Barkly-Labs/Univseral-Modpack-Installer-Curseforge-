@@ -13,10 +13,7 @@ def windows_display_version():
         return {"name": platform.system(), "build": platform.release()}
     try:
         import winreg
-
-        with winreg.OpenKey(
-            winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"
-        ) as key:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion") as key:
             product, _ = winreg.QueryValueEx(key, "ProductName")
             build, _ = winreg.QueryValueEx(key, "CurrentBuild")
         return {"name": product, "build": build}

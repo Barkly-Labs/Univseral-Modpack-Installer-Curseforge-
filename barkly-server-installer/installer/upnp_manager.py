@@ -15,7 +15,7 @@ SOAP_ENVELOPE = (
     '<?xml version="1.0"?>'
     '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
     's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">'
-    "<s:Body>{action}</s:Body></s:Envelope>"
+    '<s:Body>{action}</s:Body></s:Envelope>'
 )
 
 
@@ -47,12 +47,11 @@ def _discover_gateway(timeout: float = 2.0):
             if service.tag.rsplit("}", 1)[-1] != "service":
                 continue
             values = {
-                child.tag.rsplit("}", 1)[-1]: child.text or "" for child in service
+                child.tag.rsplit("}", 1)[-1]: child.text or ""
+                for child in service
             }
             service_type = values.get("serviceType", "")
-            if service_type.endswith(":WANIPConnection:1") or service_type.endswith(
-                ":WANPPPConnection:1"
-            ):
+            if service_type.endswith(":WANIPConnection:1") or service_type.endswith(":WANPPPConnection:1"):
                 return {
                     "control_url": urljoin(location, values.get("controlURL", "")),
                     "service_type": service_type,
@@ -87,10 +86,7 @@ def _local_ipv4() -> str:
 def _add_mapping_with_soap(port: int, lan_ip: str | None) -> dict:
     gateway = _discover_gateway()
     if not gateway:
-        return {
-            "status": "unsupported",
-            "message": "No UPnP-capable router was discovered.",
-        }
+        return {"status": "unsupported", "message": "No UPnP-capable router was discovered."}
     internal_ip = lan_ip or _local_ipv4()
     arguments = (
         f"<NewRemoteHost></NewRemoteHost><NewExternalPort>{port}</NewExternalPort>"
@@ -106,22 +102,14 @@ def _add_mapping_with_soap(port: int, lan_ip: str | None) -> dict:
     )
     mapping = _soap(gateway, "GetSpecificPortMappingEntry", query)
     values = {
-        child.tag.rsplit("}", 1)[-1]: child.text or "" for child in mapping.iter()
+        child.tag.rsplit("}", 1)[-1]: child.text or ""
+        for child in mapping.iter()
     }
-    if values.get("NewInternalClient") != internal_ip or values.get(
-        "NewInternalPort"
-    ) != str(port):
-        return {
-            "status": "failed",
-            "message": "Router did not confirm the requested TCP port mapping.",
-        }
+    if values.get("NewInternalClient") != internal_ip or values.get("NewInternalPort") != str(port):
+        return {"status": "failed", "message": "Router did not confirm the requested TCP port mapping."}
     external = _soap(gateway, "GetExternalIPAddress")
     external_ip = next(
-        (
-            node.text
-            for node in external.iter()
-            if node.tag.rsplit("}", 1)[-1] == "NewExternalIPAddress"
-        ),
+        (node.text for node in external.iter() if node.tag.rsplit("}", 1)[-1] == "NewExternalIPAddress"),
         None,
     )
     return {
@@ -140,24 +128,13 @@ def add_tcp_mapping(port: int = 25565, lan_ip: str | None = None) -> dict:
             device = miniupnpc.UPNP()
             device.discoverdelay = 200
             if not device.discover() or not device.selectigd():
-                return {
-                    "status": "unsupported",
-                    "message": "No UPnP-capable router was discovered.",
-                }
+                return {"status": "unsupported", "message": "No UPnP-capable router was discovered."}
             internal_ip = lan_ip or device.lanaddr
-            if not device.addportmapping(
-                port, "TCP", internal_ip, port, "Barkly Minecraft Server", ""
-            ):
-                return {
-                    "status": "failed",
-                    "message": "Router rejected the TCP port mapping.",
-                }
+            if not device.addportmapping(port, "TCP", internal_ip, port, "Barkly Minecraft Server", ""):
+                return {"status": "failed", "message": "Router rejected the TCP port mapping."}
             mapping = device.getportmapping(port, "TCP")
             if not mapping:
-                return {
-                    "status": "failed",
-                    "message": "Router did not confirm the requested TCP mapping.",
-                }
+                return {"status": "failed", "message": "Router did not confirm the requested TCP mapping."}
             external_ip = device.externalipaddress()
             return {
                 "status": "mapped",

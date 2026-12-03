@@ -7,25 +7,14 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
+
 LOGGER = logging.getLogger("barkly")
 INCOMPLETE_SUFFIXES = (".crdownload", ".part", ".tmp", ".download")
 VERIFIED_CURSEFORGE_FILE_PAGES = {
-    (
-        79616,
-        7092533,
-    ): "https://www.curseforge.com/minecraft/mc-mods/decocraft/files/7092533",
-    (
-        1700252,
-        9307455,
-    ): "https://www.curseforge.com/minecraft/mc-mods/power-generators/files/9307455",
-    (
-        1600514,
-        9307053,
-    ): "https://www.curseforge.com/minecraft/mc-mods/create-quarry/files/9307053",
-    (
-        1303234,
-        6748857,
-    ): "https://www.curseforge.com/minecraft/mc-mods/deadout-medical-supplies/files/6748857",
+    (79616, 7092533): "https://www.curseforge.com/minecraft/mc-mods/decocraft/files/7092533",
+    (1700252, 9307455): "https://www.curseforge.com/minecraft/mc-mods/power-generators/files/9307455",
+    (1600514, 9307053): "https://www.curseforge.com/minecraft/mc-mods/create-quarry/files/9307053",
+    (1303234, 6748857): "https://www.curseforge.com/minecraft/mc-mods/deadout-medical-supplies/files/6748857",
 }
 
 
@@ -45,17 +34,13 @@ def _modified_time(path: Path) -> int:
 class MultipleValidArchivesError(RuntimeError):
     def __init__(self, candidates: list[Path]):
         self.candidates = candidates
-        super().__init__(
-            "More than one complete server-pack ZIP was found. Select the correct archive."
-        )
+        super().__init__("More than one complete server-pack ZIP was found. Select the correct archive.")
 
 
 class MultipleJarDownloadsError(RuntimeError):
     def __init__(self, candidates: list[Path]):
         self.candidates = candidates
-        super().__init__(
-            "More than one matching mod JAR was downloaded. Select the correct file."
-        )
+        super().__init__("More than one matching mod JAR was downloaded. Select the correct file.")
 
 
 def curseforge_file_page_url(
@@ -90,7 +75,9 @@ def curseforge_file_page_url(
             )
         return page_url
     if verified_slug and re.fullmatch(r"[a-z0-9][a-z0-9-]*", verified_slug):
-        return f"https://www.curseforge.com/minecraft/mc-mods/{verified_slug}/files/{file_id}"
+        return (
+            f"https://www.curseforge.com/minecraft/mc-mods/{verified_slug}/files/{file_id}"
+        )
     raise ValueError(
         f"No verified CurseForge file page metadata is available for project {project_id}, file {file_id}."
     )
@@ -105,19 +92,11 @@ def open_download_page(url: str) -> None:
     LOGGER.info("Opened configured server pack download page.")
 
 
-def validate_jar_archive(
-    path: str | Path, expected_filename: str | None = None
-) -> Path:
+def validate_jar_archive(path: str | Path, expected_filename: str | None = None) -> Path:
     archive = Path(path).expanduser()
-    if (
-        archive.is_symlink()
-        or not archive.is_file()
-        or archive.suffix.lower() != ".jar"
-    ):
+    if archive.is_symlink() or not archive.is_file() or archive.suffix.lower() != ".jar":
         raise ValueError(f"Not a JAR archive: {archive}")
-    if expected_filename and not _matches_expected_jar_name(
-        archive.name, expected_filename
-    ):
+    if expected_filename and not _matches_expected_jar_name(archive.name, expected_filename):
         raise ValueError(
             f"Downloaded filename '{archive.name}' does not match expected mod file '{expected_filename}'."
         )
@@ -125,9 +104,7 @@ def validate_jar_archive(
         with zipfile.ZipFile(archive) as jar:
             bad_member = jar.testzip()
             if bad_member:
-                raise ValueError(
-                    f"JAR integrity check failed for '{bad_member}' in {archive.name}."
-                )
+                raise ValueError(f"JAR integrity check failed for '{bad_member}' in {archive.name}.")
             entries = {name.replace("\\", "/").casefold() for name in jar.namelist()}
             if not (
                 "meta-inf/manifest.mf" in entries
@@ -143,9 +120,7 @@ def validate_jar_archive(
                 )
     except (zipfile.BadZipFile, EOFError, OSError) as exc:
         LOGGER.exception("Downloaded JAR validation failed: %s", archive)
-        raise ValueError(
-            f"Invalid or incomplete JAR archive '{archive}': {exc}"
-        ) from exc
+        raise ValueError(f"Invalid or incomplete JAR archive '{archive}': {exc}") from exc
     return archive.resolve()
 
 
@@ -170,13 +145,9 @@ def wait_for_jar_download(
     directory = Path(download_dir).expanduser()
     expected = Path(expected_filename).name
     if not expected or Path(expected).suffix.lower() != ".jar":
-        raise ValueError(
-            f"Expected mod filename must be a JAR name, got: {expected_filename!r}"
-        )
+        raise ValueError(f"Expected mod filename must be a JAR name, got: {expected_filename!r}")
     if timeout <= 0 or poll_interval <= 0:
-        raise ValueError(
-            "Download monitoring timeout and poll interval must be positive."
-        )
+        raise ValueError("Download monitoring timeout and poll interval must be positive.")
     if not directory.is_dir():
         raise FileNotFoundError(f"Downloads folder does not exist: {directory}")
 
@@ -226,18 +197,14 @@ def wait_for_jar_download(
                 except ValueError as exc:
                     invalid.append(f"{candidate.name}: {exc}")
             if invalid and not valid:
-                raise ValueError(
-                    "Downloaded mod file failed validation: " + "; ".join(invalid)
-                )
+                raise ValueError("Downloaded mod file failed validation: " + "; ".join(invalid))
             if len(valid) == 1:
                 return valid[0]
             if selection_callback is None:
                 raise MultipleJarDownloadsError(valid)
             selected = Path(selection_callback(valid)).expanduser().resolve()
             if selected not in valid:
-                raise ValueError(
-                    "Selected mod JAR was not one of the validated downloads."
-                )
+                raise ValueError("Selected mod JAR was not one of the validated downloads.")
             return selected
         if cancel_event:
             cancel_event.wait(poll_interval)
@@ -257,8 +224,7 @@ def wait_for_jar_download(
             unexpected.append(path.name)
     detail = (
         " New JAR(s) had unexpected names: " + ", ".join(sorted(unexpected)) + "."
-        if unexpected
-        else ""
+        if unexpected else ""
     )
     raise TimeoutError(
         f"No complete '{expected}' JAR was detected in {directory} within {timeout:g} seconds.{detail}"
@@ -273,14 +239,10 @@ def validate_zip_archive(path: str | Path) -> Path:
         with zipfile.ZipFile(archive) as zip_file:
             bad_member = zip_file.testzip()
             if bad_member:
-                raise ValueError(
-                    f"Corrupted ZIP archive; CRC check failed for '{bad_member}'."
-                )
+                raise ValueError(f"Corrupted ZIP archive; CRC check failed for '{bad_member}'.")
     except (zipfile.BadZipFile, EOFError, OSError) as exc:
         LOGGER.exception("Server pack archive validation failed: %s", archive)
-        raise ValueError(
-            f"Invalid or incomplete ZIP archive '{archive}': {exc}"
-        ) from exc
+        raise ValueError(f"Invalid or incomplete ZIP archive '{archive}': {exc}") from exc
     except ValueError:
         LOGGER.exception("Server pack archive validation failed: %s", archive)
         raise
@@ -315,9 +277,7 @@ def wait_for_server_pack(
     """Wait for a complete ZIP; ask the callback when multiple valid ZIPs exist."""
     directory = Path(download_dir).expanduser()
     if timeout <= 0 or poll_interval <= 0:
-        raise ValueError(
-            "Download monitoring timeout and poll interval must be positive."
-        )
+        raise ValueError("Download monitoring timeout and poll interval must be positive.")
     if not directory.is_dir():
         raise FileNotFoundError(f"Downloads folder does not exist: {directory}")
 
@@ -329,9 +289,7 @@ def wait_for_server_pack(
             snapshot = _file_snapshot(path)
             if snapshot is not None:
                 seen[path.resolve()] = snapshot
-    LOGGER.info(
-        "Monitoring Downloads folder for a completed server-pack ZIP: %s", directory
-    )
+    LOGGER.info("Monitoring Downloads folder for a completed server-pack ZIP: %s", directory)
 
     while time.monotonic() - start < timeout:
         if cancel_event and cancel_event.is_set():
@@ -340,9 +298,7 @@ def wait_for_server_pack(
         for path in directory.iterdir():
             if not path.is_file() or path.suffix.lower() != ".zip":
                 continue
-            if any(
-                path.name.lower().endswith(suffix) for suffix in INCOMPLETE_SUFFIXES
-            ):
+            if any(path.name.lower().endswith(suffix) for suffix in INCOMPLETE_SUFFIXES):
                 continue
             snapshot = _file_snapshot(path)
             if snapshot is None:
@@ -361,8 +317,7 @@ def wait_for_server_pack(
 
         candidates.sort(key=_modified_time, reverse=True)
         candidates = [
-            path
-            for path in candidates
+            path for path in candidates
             if path not in seen or _file_snapshot(path) != seen[path]
         ]
         if len(candidates) == 1:
@@ -373,9 +328,7 @@ def wait_for_server_pack(
                 raise MultipleValidArchivesError(candidates)
             selected = Path(selection_callback(candidates)).expanduser().resolve()
             if selected not in candidates:
-                raise ValueError(
-                    "Selected archive was not one of the validated ZIP candidates."
-                )
+                raise ValueError("Selected archive was not one of the validated ZIP candidates.")
             LOGGER.info("User selected server-pack archive: %s", selected)
             return selected
         if cancel_event:

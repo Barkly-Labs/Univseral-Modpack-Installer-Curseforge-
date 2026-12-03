@@ -8,15 +8,11 @@ from queue import Empty, Queue
 import time
 
 
-def build_server_command(
-    server_dir: Path, java: str, max_ram_mb: int = 4096
-) -> list[str]:
+def build_server_command(server_dir: Path, java: str, max_ram_mb: int = 4096) -> list[str]:
     if max_ram_mb < 512:
         raise ValueError("Server memory allocation must be at least 512 MB.")
     argument_files = sorted(
-        (server_dir / "libraries" / "net" / "minecraftforge" / "forge").glob(
-            "*/win_args.txt"
-        )
+        (server_dir / "libraries" / "net" / "minecraftforge" / "forge").glob("*/win_args.txt")
     )
     if argument_files:
         return [
@@ -27,12 +23,7 @@ def build_server_command(
         ]
 
     for script_name in (
-        "run.bat",
-        "startserver.bat",
-        "start-server.bat",
-        "server-start.bat",
-        "start.bat",
-        "launch.bat",
+        "run.bat", "startserver.bat", "start-server.bat", "server-start.bat", "start.bat", "launch.bat"
     ):
         run_script = server_dir / script_name
         if run_script.is_file():
@@ -57,9 +48,7 @@ def build_server_command(
             str(server_jar.name),
             "nogui",
         ]
-    raise FileNotFoundError(
-        f"No supported Minecraft server startup files found in {server_dir}"
-    )
+    raise FileNotFoundError(f"No supported Minecraft server startup files found in {server_dir}")
 
 
 def classify_startup_output(
@@ -71,37 +60,27 @@ def classify_startup_output(
     text = "\n".join(output).casefold()
     if "you need to agree to the eula" in text or "eula.txt for more info" in text:
         return "eula_required"
-    if any(
-        marker in text
-        for marker in (
-            "missing or unsupported mandatory dependencies",
-            "modloadingexception",
-            "failed to load mods",
-            "mod loading has failed",
-        )
-    ):
+    if any(marker in text for marker in (
+        "missing or unsupported mandatory dependencies",
+        "modloadingexception",
+        "failed to load mods",
+        "mod loading has failed",
+    )):
         return "mod_loading_failure"
-    if any(
-        marker in text
-        for marker in (
-            "failed to start the minecraft server",
-            "exception during server loading",
-            "fatal server initialization",
-            "errors in currently selected datapacks prevented",
-            "server failed to load",
-        )
-    ):
+    if any(marker in text for marker in (
+        "failed to start the minecraft server",
+        "exception during server loading",
+        "fatal server initialization",
+        "errors in currently selected datapacks prevented",
+        "server failed to load",
+    )):
         return "fatal_initialization_error"
     if "for help, type" in text or "done (" in text:
         return "startup_success"
     if timed_out:
         if process_alive is None:
             return "timeout"  # Backward-compatible generic classification when liveness is unknown.
-        return (
-            "startup_timeout_process_alive"
-            if process_alive
-            else "startup_timeout_process_exited"
-        )
+        return "startup_timeout_process_alive" if process_alive else "startup_timeout_process_exited"
     if exit_code is not None:
         return "unexpected_exit" if exit_code == 0 else "unexpected_crash"
     return "startup_incomplete"
@@ -166,11 +145,7 @@ def validate_server_startup(
 
     def collect_available(wait_seconds: float = 0.0):
         try:
-            first = (
-                output_queue.get(timeout=wait_seconds)
-                if wait_seconds
-                else output_queue.get_nowait()
-            )
+            first = output_queue.get(timeout=wait_seconds) if wait_seconds else output_queue.get_nowait()
         except Empty:
             return False
         if first is None:
@@ -209,12 +184,7 @@ def validate_server_startup(
     while time.monotonic() < deadline:
         collect_available(min(0.2, max(0.01, deadline - time.monotonic())))
         status = classify_startup_output(lines, None)
-        if status in {
-            "startup_success",
-            "eula_required",
-            "mod_loading_failure",
-            "fatal_initialization_error",
-        }:
+        if status in {"startup_success", "eula_required", "mod_loading_failure", "fatal_initialization_error"}:
             startup_reached = status == "startup_success"
             if process.poll() is None:
                 graceful_stop()
@@ -231,9 +201,7 @@ def validate_server_startup(
         queue_capture_enabled.clear()
         process_alive_at_timeout = process.poll() is None
         status = classify_startup_output(
-            lines,
-            process.returncode,
-            timed_out=True,
+            lines, process.returncode, timed_out=True,
             process_alive=process_alive_at_timeout,
         )
         if not process_alive_at_timeout:
@@ -253,53 +221,41 @@ def validate_server_startup(
 
     alive_after_validation = process.poll() is None
     if status == "startup_timeout_process_alive":
-
         def record_eventual_exit():
             exit_code = process.wait()
             reader_finished.wait()
             exit_info_path.write_text(
-                json.dumps(
-                    {
-                        "process_id": process_pid,
-                        "exit_code": exit_code,
-                        "exited_at": datetime.now(timezone.utc).isoformat(),
-                        "output_complete": reader_finished.is_set(),
-                        "log_file": str(log_path),
-                    },
-                    indent=2,
-                )
-                + "\n",
+                json.dumps({
+                    "process_id": process_pid,
+                    "exit_code": exit_code,
+                    "exited_at": datetime.now(timezone.utc).isoformat(),
+                    "output_complete": reader_finished.is_set(),
+                    "log_file": str(log_path),
+                }, indent=2) + "\n",
                 encoding="utf-8",
             )
-
         threading.Thread(target=record_eventual_exit, daemon=True).start()
     return {
         "status": status,
         "exit_code": process.returncode,
         "process_id": process_pid,
         "process_alive": alive_after_validation,
-        "process_alive_at_timeout": (alive_after_validation if timed_out else None),
+        "process_alive_at_timeout": (
+            alive_after_validation if timed_out else None
+        ),
         "timeout_seconds": timeout,
         "output": list(output_buffer),
         "log_file": str(log_path),
-        "exit_info_file": (
-            str(exit_info_path) if status == "startup_timeout_process_alive" else None
-        ),
+        "exit_info_file": str(exit_info_path) if status == "startup_timeout_process_alive" else None,
         "output_complete": reader_finished.is_set(),
         "timed_out": timed_out,
         "cleanup_action": (
-            "left_running_after_timeout"
-            if status == "startup_timeout_process_alive"
-            else (
-                "graceful_stop_or_exit"
-                if startup_reached
-                else "process_exited_or_failure_cleanup"
-            )
+            "left_running_after_timeout" if status == "startup_timeout_process_alive"
+            else "graceful_stop_or_exit" if startup_reached
+            else "process_exited_or_failure_cleanup"
         ),
         "_process": process if status == "startup_timeout_process_alive" else None,
-        "_output_buffer": (
-            output_buffer if status == "startup_timeout_process_alive" else None
-        ),
+        "_output_buffer": output_buffer if status == "startup_timeout_process_alive" else None,
     }
 
 
@@ -327,15 +283,9 @@ class ServerController:
     def start(self):
         if self.process and self.process.poll() is None:
             return
-        self.process = subprocess.Popen(
-            self.command(),
-            cwd=self.server_dir,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            stdin=subprocess.PIPE,
-            text=True,
-            bufsize=1,
-        )
+        self.process = subprocess.Popen(self.command(), cwd=self.server_dir,
+                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                         stdin=subprocess.PIPE, text=True, bufsize=1)
         self.started_at = time.time()
         threading.Thread(target=self._capture, daemon=True).start()
 

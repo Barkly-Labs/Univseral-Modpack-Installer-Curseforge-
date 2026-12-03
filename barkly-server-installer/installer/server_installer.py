@@ -9,7 +9,6 @@ import shutil
 import tempfile
 import uuid
 import zipfile
-
 try:
     import tomllib
 except ImportError:  # Python 3.10 compatibility
@@ -39,13 +38,8 @@ from .download_manager import (
 )
 from .mod_inspection import InspectionEvidenceCache, inspect_archive_supporting_evidence
 from .loader_support import (
-    LoaderTarget,
-    install_loader_server,
-    parse_loader_id,
-    target_from_manifest,
-    inspect_loader_metadata,
-    dependency_required_on_server,
-    loader_archive_matches_target,
+    LoaderTarget, install_loader_server, parse_loader_id, target_from_manifest,
+    inspect_loader_metadata, dependency_required_on_server, loader_archive_matches_target,
 )
 from .forge_metadata import (
     _embedded_providers_compatible,
@@ -63,34 +57,18 @@ from .resource_pack_manager import (
     install_resource_pack,
 )
 
+
 LOGGER = logging.getLogger("barkly")
 CURSEFORGE_API = "https://api.curseforge.com/v1"
 PREBUILT_MARKERS = {
-    "run.bat",
-    "run.sh",
-    "start.bat",
-    "start.sh",
-    "startserver.bat",
-    "startserver.sh",
-    "start-server.bat",
-    "server-start.bat",
-    "launch.bat",
-    "server.jar",
-    "forge-server.jar",
+    "run.bat", "run.sh", "start.bat", "start.sh", "startserver.bat",
+    "startserver.sh", "start-server.bat", "server-start.bat", "launch.bat",
+    "server.jar", "forge-server.jar",
 }
 PRESERVED_SERVER_PATHS = (
-    "world",
-    "world_nether",
-    "world_the_end",
-    "config",
-    "defaultconfigs",
-    "server.properties",
-    "whitelist.json",
-    "ops.json",
-    "banned-players.json",
-    "banned-ips.json",
-    "user_jvm_args.txt",
-    "resource-pack-library",
+    "world", "world_nether", "world_the_end", "config", "defaultconfigs",
+    "server.properties", "whitelist.json", "ops.json", "banned-players.json",
+    "banned-ips.json", "user_jvm_args.txt", "resource-pack-library",
 )
 MOD_CLASSIFICATIONS = {
     "SERVER_REQUIRED",
@@ -168,9 +146,7 @@ def _new_mod_filter_report(unknown_mod_policy: str) -> dict:
     }
 
 
-def _ensure_mod_filter_report(
-    filter_report: dict | None, unknown_mod_policy: str
-) -> dict:
+def _ensure_mod_filter_report(filter_report: dict | None, unknown_mod_policy: str) -> dict:
     if filter_report is None:
         return _new_mod_filter_report(unknown_mod_policy)
     if not isinstance(filter_report, dict):
@@ -184,11 +160,8 @@ def _ensure_mod_filter_report(
         elif isinstance(value, dict):
             filter_report.setdefault(
                 key,
-                (
-                    {"nodes": [], "edges": [], "cycles": []}
-                    if key == "dependency_graph"
-                    else dict(value)
-                ),
+                {"nodes": [], "edges": [], "cycles": []}
+                if key == "dependency_graph" else dict(value),
             )
     return filter_report
 
@@ -227,15 +200,10 @@ def _update_compatibility_report_summary(report: dict) -> dict:
         incompatible_reason_groups[group] = incompatible_reason_groups.get(group, 0) + 1
     unresolved_dependency_groups = {}
     for issue in report.get("dependency_issues", []):
-        if (
-            not isinstance(issue, dict)
-            or issue.get("status", "unresolved") == "resolved"
-        ):
+        if not isinstance(issue, dict) or issue.get("status", "unresolved") == "resolved":
             continue
         group = str(issue.get("status") or "unresolved")
-        unresolved_dependency_groups[group] = (
-            unresolved_dependency_groups.get(group, 0) + 1
-        )
+        unresolved_dependency_groups[group] = unresolved_dependency_groups.get(group, 0) + 1
     report["summary"] = {
         "files_discovered": len(discovered_keys),
         "server_compatible_files": sum(
@@ -254,46 +222,24 @@ def _update_compatibility_report_summary(report: dict) -> dict:
         "unresolved_dependency_groups": unresolved_dependency_groups,
         "files_found_in_cache": len(set(report.get("cached_files", []))),
         "files_downloaded": len(set(report.get("downloaded_files", []))),
-        "files_inspected": max(
-            len(inspected_keys), len(set(report.get("inspected_files", [])))
-        ),
+        "files_inspected": max(len(inspected_keys), len(set(report.get("inspected_files", [])))),
         "inspection_cache_hits": int(report.get("inspection_cache", {}).get("hits", 0)),
-        "inspection_cache_misses": int(
-            report.get("inspection_cache", {}).get("misses", 0)
-        ),
-        "inspection_cache_invalidated": int(
-            report.get("inspection_cache", {}).get("invalidated", 0)
-        ),
+        "inspection_cache_misses": int(report.get("inspection_cache", {}).get("misses", 0)),
+        "inspection_cache_invalidated": int(report.get("inspection_cache", {}).get("invalidated", 0)),
         "cached_files_are_not_necessarily_installed": True,
-        "manifest_selected_mods_installed": sum(
-            e.get("source") == "manifest_selected" for e in installed
-        ),
-        "required_dependencies_installed": sum(
-            e.get("source") == "required_dependency" for e in installed
-        ),
-        "server_compatible_mods_installed": sum(
-            e.get("classification") == "SERVER_REQUIRED" for e in installed
-        ),
-        "both_side_mods_installed": sum(
-            e.get("classification") == "BOTH_SIDES" for e in installed
-        ),
-        "server_only_mods_installed": sum(
-            e.get("classification") == "SERVER_REQUIRED" for e in installed
-        ),
-        "client_and_server_mods_installed": sum(
-            e.get("classification") == "BOTH_SIDES" for e in installed
-        ),
+        "manifest_selected_mods_installed": sum(e.get("source") == "manifest_selected" for e in installed),
+        "required_dependencies_installed": sum(e.get("source") == "required_dependency" for e in installed),
+        "server_compatible_mods_installed": sum(e.get("classification") == "SERVER_REQUIRED" for e in installed),
+        "both_side_mods_installed": sum(e.get("classification") == "BOTH_SIDES" for e in installed),
+        "server_only_mods_installed": sum(e.get("classification") == "SERVER_REQUIRED" for e in installed),
+        "client_and_server_mods_installed": sum(e.get("classification") == "BOTH_SIDES" for e in installed),
         "unknown_mods_awaiting_review": len(unknown),
-        "prebuilt_mods_replaced_by_manifest": len(
-            report.get("prebuilt_mods_replaced_by_manifest", [])
-        ),
+        "prebuilt_mods_replaced_by_manifest": len(report.get("prebuilt_mods_replaced_by_manifest", [])),
         "unknown_compatibility_mods_installed": 0,
         "client_only_mods_excluded": len(report.get("skipped_client_only_mods", [])),
         "client_only_mods_skipped": len(report.get("skipped_client_only_mods", [])),
         "incompatible_mods_excluded": len(report.get("skipped_incompatible_files", [])),
-        "confirmed_incompatible_mods_skipped": len(
-            report.get("skipped_incompatible_files", [])
-        ),
+        "confirmed_incompatible_mods_skipped": len(report.get("skipped_incompatible_files", [])),
         "optional_dependencies_skipped": len(report.get("optional_dependencies", [])),
         "failed_downloads": len(report.get("failed_mods", [])),
         "duplicate_standalone_mod_conflicts": sum(
@@ -313,8 +259,7 @@ def _update_compatibility_report_summary(report: dict) -> dict:
             for edge in report.get("dependency_graph", {}).get("edges", [])
         ),
         "unresolved_required_dependencies": sum(
-            e.get("relation", "required") == "required"
-            and e.get("status", "unresolved") != "resolved"
+            e.get("relation", "required") == "required" and e.get("status", "unresolved") != "resolved"
             for e in report.get("dependency_issues", [])
         ),
     }
@@ -360,9 +305,7 @@ def _configured_mod_override(
     if value is None:
         return None
     if not isinstance(value, str):
-        raise ValueError(
-            "Mod compatibility overrides must map IDs or file paths to string policies."
-        )
+        raise ValueError("Mod compatibility overrides must map IDs or file paths to string policies.")
     normalized = value.strip().upper()
     normalized = {
         "SERVER_ONLY": "SERVER_REQUIRED",
@@ -401,13 +344,7 @@ def _curseforge_asset_kind(metadata: dict) -> tuple[str, str] | None:
         if not isinstance(categories, list):
             continue
         names = {
-            re.sub(
-                r"[\s_-]+",
-                " ",
-                str(
-                    category.get("name", "") if isinstance(category, dict) else category
-                ),
-            )
+            re.sub(r"[\s_-]+", " ", str(category.get("name", "") if isinstance(category, dict) else category))
             .strip()
             .casefold()
             for category in categories
@@ -495,7 +432,7 @@ def _curseforge_page_environment(page_html: str) -> str:
         if label_match:
             candidates.append(label_match.group(1))
         if re.fullmatch(r"environment\s*:?", part.strip(), re.IGNORECASE):
-            candidates.extend(parts[index + 1 : index + 5])
+            candidates.extend(parts[index + 1:index + 5])
 
     # Last-resort visible-text extraction handles nested markup between the
     # Environment label and its value. It remains label-anchored.
@@ -512,9 +449,7 @@ def _curseforge_page_environment(page_html: str) -> str:
     return ""
 
 
-def _curseforge_file_page_environment(
-    client, project_id: int, file_id: int, slug: str
-) -> dict:
+def _curseforge_file_page_environment(client, project_id: int, file_id: int, slug: str) -> dict:
     """Fetch environment metadata from the exact official CurseForge file page."""
     normalized_slug = str(slug or "").strip().casefold()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,127}", normalized_slug):
@@ -531,11 +466,7 @@ def _curseforge_file_page_environment(
     page_html = getattr(response, "text", "")
     if not page_html:
         content = getattr(response, "content", b"")
-        page_html = (
-            content.decode("utf-8", errors="replace")
-            if isinstance(content, bytes)
-            else str(content)
-        )
+        page_html = content.decode("utf-8", errors="replace") if isinstance(content, bytes) else str(content)
     environment = _curseforge_page_environment(page_html)
     if not environment:
         return {"compatibility_page_url": url, "environment": "Not Set"}
@@ -567,11 +498,7 @@ def _curseforge_project_page_environment(client, project_id: int, slug: str) -> 
     page_html = getattr(response, "text", "")
     if not page_html:
         content = getattr(response, "content", b"")
-        page_html = (
-            content.decode("utf-8", errors="replace")
-            if isinstance(content, bytes)
-            else str(content)
-        )
+        page_html = content.decode("utf-8", errors="replace") if isinstance(content, bytes) else str(content)
     environment = _curseforge_page_environment(page_html)
     if not environment:
         return {
@@ -619,9 +546,7 @@ def _classify_curseforge_metadata(metadata: dict) -> tuple[str, str]:
         # than the per-file clientSide/serverSide fields. Treat an explicit
         # Client & Server declaration as positive evidence; "Not Set" remains
         # UNKNOWN and is never promoted to server compatibility.
-        environment = _normalize_curseforge_environment(
-            str(source.get("environment", ""))
-        )
+        environment = _normalize_curseforge_environment(str(source.get("environment", "")))
         if environment == "client & server":
             explicit_sides.add("BOTH_SIDES")
         elif environment == "client":
@@ -630,10 +555,7 @@ def _classify_curseforge_metadata(metadata: dict) -> tuple[str, str]:
             explicit_sides.add("SERVER_REQUIRED")
 
     if len(explicit_sides) > 1:
-        return (
-            "UNKNOWN",
-            "CurseForge metadata contains conflicting client/server compatibility signals.",
-        )
+        return "UNKNOWN", "CurseForge metadata contains conflicting client/server compatibility signals."
     if explicit_sides:
         classification = explicit_sides.pop()
         reason = {
@@ -671,24 +593,13 @@ def _classify_curseforge_metadata(metadata: dict) -> tuple[str, str]:
         categories = source.get("categories", [])
         if isinstance(categories, list):
             names = {
-                re.sub(
-                    r"[\s_-]+",
-                    " ",
-                    str(
-                        category.get("name", "")
-                        if isinstance(category, dict)
-                        else category
-                    ),
-                )
+                re.sub(r"[\s_-]+", " ", str(category.get("name", "") if isinstance(category, dict) else category))
                 .strip()
                 .casefold()
                 for category in categories
             }
             if names.intersection({"client only", "client side only", "client-only"}):
-                return (
-                    "CLIENT_ONLY",
-                    "CurseForge category explicitly marks this mod as client-only.",
-                )
+                return "CLIENT_ONLY", "CurseForge category explicitly marks this mod as client-only."
 
     description = " ".join(
         str(source.get(key, ""))
@@ -697,30 +608,12 @@ def _classify_curseforge_metadata(metadata: dict) -> tuple[str, str]:
         if source.get(key)
     )
     description = re.sub(r"<[^>]*>", " ", description).casefold()
-    if re.search(
-        r"\b(client[- ]side[- ]only|client[- ]only|only (?:runs|works|functions) on (?:the )?client)\b",
-        description,
-    ):
-        return (
-            "CLIENT_ONLY",
-            "CurseForge description explicitly says this mod is client-only.",
-        )
-    if re.search(
-        r"\b(server[- ]side[- ]only|only (?:runs|works|functions) on (?:the )?server)\b",
-        description,
-    ):
-        return (
-            "SERVER_REQUIRED",
-            "CurseForge description explicitly says this mod is server-side only.",
-        )
-    if re.search(
-        r"\b(?:works|runs|is supported) on both (?:the )?client and (?:the )?server\b",
-        description,
-    ):
-        return (
-            "BOTH_SIDES",
-            "CurseForge description explicitly supports both client and server.",
-        )
+    if re.search(r"\b(client[- ]side[- ]only|client[- ]only|only (?:runs|works|functions) on (?:the )?client)\b", description):
+        return "CLIENT_ONLY", "CurseForge description explicitly says this mod is client-only."
+    if re.search(r"\b(server[- ]side[- ]only|only (?:runs|works|functions) on (?:the )?server)\b", description):
+        return "SERVER_REQUIRED", "CurseForge description explicitly says this mod is server-side only."
+    if re.search(r"\b(?:works|runs|is supported) on both (?:the )?client and (?:the )?server\b", description):
+        return "BOTH_SIDES", "CurseForge description explicitly supports both client and server."
     return "UNKNOWN", "CurseForge metadata does not establish server compatibility."
 
 
@@ -769,82 +662,64 @@ _KNOWN_MOD_COMPATIBILITY = {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9806985 (Sophisticated Core 1.5.41.2500, Forge/NeoForge 1.20.1) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/sophisticated-core/files/9806985",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 618298,
-        "file_id": 9806985,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 618298, "file_id": 9806985,
     },
     ("mantle", "1.11.128"): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9446748 (Mantle 1.11.128 for Minecraft 1.20.1 Forge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/mantle/files/9446748",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 74924,
-        "file_id": 9446748,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 74924, "file_id": 9446748,
     },
     ("tconstruct", "3.12.1.231"): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8944121 (Tinkers' Construct 3.12.1.231 for Minecraft 1.20.1 Forge/NeoForge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/tinkers-construct/files/8944121",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 74072,
-        "file_id": 8944121,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 74072, "file_id": 8944121,
     },
     ("botanypots", "13.0.43"): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7612402 (Botany Pots 13.0.43 for Minecraft 1.20.1 Forge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/botany-pots/files/7612402",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 353928,
-        "file_id": 7612402,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 353928, "file_id": 7612402,
     },
     ("ad_astra", "1.15.21"): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8833730 (Ad Astra 1.15.21 for Minecraft 1.20.1 Forge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/ad-astra/files/8833730",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 635042,
-        "file_id": 8833730,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 635042, "file_id": 8833730,
     },
     ("oculus", "1.7.0"): {
         "classification": "CLIENT_ONLY",
         "reason": "Exact CurseForge file 5299671 (Oculus 1.7.0 for Minecraft 1.20.1 Forge) declares Environment=Client.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/oculus/files/5299671",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 581495,
-        "file_id": 5299671,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 581495, "file_id": 5299671,
     },
     ("modernfix", "5.28.8"): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9791665 (ModernFix 5.28.8, Forge 1.20.1) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/modernfix/files/9791665",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 790626,
-        "file_id": 9791665,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 790626, "file_id": 9791665,
     },
     ("jade", "11.13.3"): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8479276 (Jade 11.13.3, Forge/NeoForge 1.20.1) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/jade/files/8479276",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 324717,
-        "file_id": 8479276,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 324717, "file_id": 8479276,
     },
     ("createestrogen", "1.0.1+1.20.1"): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7715989 (Create: Estrogen 1.0.1+1.20.1 Forge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/create-estrogen/files/7715989",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "project_id": 1272015,
-        "file_id": 7715989,
+        "minecraft_version": "1.20.1", "loader": "forge",
+        "project_id": 1272015, "file_id": 7715989,
     },
 }
 
@@ -854,603 +729,472 @@ _KNOWN_MOD_COMPATIBILITY = {
 # different release's mod version.
 _KNOWN_FILE_COMPATIBILITY = {
     (581495, 5299671): {
-        "mod_ids": ["oculus"],
-        "classification": "CLIENT_ONLY",
+        "mod_ids": ["oculus"], "classification": "CLIENT_ONLY",
         "reason": "Exact CurseForge file 5299671 (Oculus mc1.20.1-1.7.0, Forge/NeoForge) declares Environment=Client.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/oculus/files/5299671",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (790626, 9791665): {
-        "mod_ids": ["modernfix"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["modernfix"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9791665 (ModernFix 5.28.8 for Minecraft 1.20.1 Forge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/modernfix/files/9791665",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (324717, 8479276): {
-        "mod_ids": ["jade"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["jade"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8479276 (Jade 11.13.3 for Minecraft 1.20.1 Forge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/jade/files/8479276",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (618298, 9806985): {
-        "mod_ids": ["sophisticatedcore"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["sophisticatedcore"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9806985 (Sophisticated Core 1.5.41.2500 for Minecraft 1.20.1 Forge/NeoForge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/sophisticated-core/files/9806985",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (74924, 9446748): {
-        "mod_ids": ["mantle"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["mantle"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9446748 (Mantle 1.11.128 for Minecraft 1.20.1 Forge/NeoForge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/mantle/files/9446748",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (74072, 8944121): {
-        "mod_ids": ["tconstruct"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["tconstruct"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8944121 (Tinkers' Construct 3.12.1.231 for Minecraft 1.20.1 Forge/NeoForge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/tinkers-construct/files/8944121",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (353928, 7612402): {
-        "mod_ids": ["botanypots"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["botanypots"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7612402 (Botany Pots 13.0.43 for Minecraft 1.20.1 Forge/NeoForge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/botany-pots/files/7612402",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (635042, 8833730): {
-        "mod_ids": ["ad_astra"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["ad_astra"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8833730 (Ad Astra 1.15.21 for Minecraft 1.20.1 Forge) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/ad-astra/files/8833730",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (228525, 7612389): {
-        "mod_ids": ["bookshelf"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["bookshelf"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7612389 (Bookshelf 20.2.15, Forge/NeoForge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/bookshelf/files/7612389",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (714059, 6231176): {
-        "mod_ids": ["resourcefulconfig"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["resourcefulconfig"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 6231176 (Resourceful Config 2.1.3, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/resourceful-config/files/6231176",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (582327, 9255094): {
-        "mod_ids": ["smoothchunk"],
-        "classification": "SERVER_REQUIRED",
+        "mod_ids": ["smoothchunk"], "classification": "SERVER_REQUIRED",
         "reason": "Exact CurseForge file 9255094 (Smooth Chunk Save 4.4, Forge/NeoForge 1.20.1) page declares Environment=Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/smooth-chunk-save/files/9255094",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (79616, 7092533): {
-        "mod_ids": ["decocraft"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["decocraft"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7092533 (Decocraft 3.0.4 slim, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/decocraft/files/7092533",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (351264, 9695363): {
         # This language-provider JAR has no conventional embedded mod ID.
         # Exact project+file identity is the intended pin for this record.
-        "mod_ids": [],
-        "allow_missing_mod_id": True,
-        "classification": "BOTH_SIDES",
+        "mod_ids": [], "allow_missing_mod_id": True, "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9695363 (Kotlin for Forge 4.13.0, Forge/NeoForge; includes Minecraft 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge/files/9695363",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
         "supported_loaders": ["forge", "neoforge"],
     },
     (388800, 8854504): {
-        "mod_ids": ["polymorph"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["polymorph"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8854504 (Polymorph 0.49.11 for Minecraft 1.20.1 Forge) is listed under a project whose exact-file detail page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/polymorph/files/8854504/dependencies",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (223794, 9357405): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9357405 (Applied Energistics 2 15.4.12, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/9357405",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (223852, 8997897): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8997897 (Storage Drawers 12.15.1, Forge/NeoForge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/storage-drawers/files/8997897",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (69162, 5374122): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 5374122 (CoFH Core 11.0.2.56, Forge/NeoForge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/cofh-core/files/5374122",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (398521, 8765179): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8765179 (Farmer's Delight 1.3.4, Forge/NeoForge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/farmers-delight/files/8765179",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (415438, 8066550): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8066550 (Croptopia 4.0.1, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/croptopia/files/8066550",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (222880, 5443583): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 5443583 (Thermal Foundation 11.0.6.70, Forge/NeoForge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/thermal-foundation/files/5443583",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (69163, 5372749): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 5372749 (Thermal Expansion 11.0.1.29, Forge/NeoForge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (245755, 8849482): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8849482 (Waystones 14.1.21, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/waystones/files/8849482",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (388172, 9730442): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9730442 (GeckoLib 4.8.5, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/geckolib/files/9730442",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (714958, 9106214): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9106214 (Ad Astra: Giselle Addon 6.27, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/ad-astra-giselle-addon/files/9106214",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (495693, 9360945): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9360945 (Farsight 5.8, Forge/NeoForge 1.20.1) page declares Environment=Client & Server; its release notes also explicitly fix loading a client-side class on the server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/farsight/files/9360945",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (363363, 7469697): {
         "classification": "CLIENT_ONLY",
         "reason": "Exact CurseForge file 7469697 (Extreme Sound Muffler 3.51, Forge 1.20.1) page declares Environment=Client.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/extreme-sound-muffler/files/7469697",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1691517, 9309367): {
         "classification": "CLIENT_ONLY",
         "reason": "Exact CurseForge file 9309367 (Mod Menu Forge 1.5.1, Forge 1.20.1) page declares Environment=Client.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/mod-menu-forge-by-bogdan-tokarev/files/9309367",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1735620, 9612866): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9612866 (Kinetic Ears & Tails 2.1.4, Forge 1.20.1) page declares Environment=Client & Server; release notes describe multiplayer synchronization.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/kinetic-ears-tails/files/9612866",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (709416, 9230312): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9230312 (Tinkers' Levelling Addon 1.5.0, Forge/NeoForge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/tinkers-levelling-addon/files/9230312",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1641192, 8864477): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8864477 (Deep's Lucky Block 2.4, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/deeps-lucky-block/files/8864477",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1784365, 9448428): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9448428 (Create Wind Generators 1.0.0, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/create-wind-generators/files/9448428",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (983234, 7488626): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7488626 (Create: Ratatouille 1.3.8, Forge 1.20.1) is covered by project documentation stating server support since version 1.1.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/create-ratatouille/files/7488626",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (610492, 7131795): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7131795 (Another Furniture 3.0.4, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/another-furniture/files/7131795",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1083780, 9340491): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9340491 (ExtraLib 3.3.1, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/extralib/files/9340491",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1751172, 9376958): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9376958 (Gottsch Books 1.3.0, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/gottsch-books/files/9376958",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1704376, 8940234): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8940234 (NightLib 1.3.0, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/nightlib/files/8940234",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1689768, 9527933): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9527933 (MezzConfig 0.7.1, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/mezzconfig/files/9527933",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (289412, 8078538): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8078538 (FTB Quests 2001.4.22, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/ftb-quests-forge/files/8078538",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (404468, 7499810): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7499810 (FTB Teams 2001.3.2, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/ftb-teams-forge/files/7499810",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (372534, 5097798): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 5097798 (Pam's HarvestCraft 2 Food Core 1.0.5) page declares Environment=Client & Server and explicitly lists Minecraft 1.20.1 among its supported versions.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/pams-harvestcraft-2-food-core/files/5097798",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (404465, 8226927): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8226927 (FTB Library 2001.2.13, Forge 1.20.1) project/file detail page declares Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/ftb-library-forge/files/8226927",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (354339, 7613218): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 7613218 (Open Loader 19.0.5, Forge/NeoForge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/open-loader/files/7613218",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (570073, 5659871): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 5659871 (Resourceful Lib 2.1.29, Forge 1.20.1) page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/resourceful-lib/files/5659871/dependencies",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (291874, 8246702): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8246702 (Serene Seasons 9.1.0.3, Forge 1.20.1) is covered by the project's Client & Server environment declaration and the 1.20.1 Forge file listing.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/serene-seasons/files/8246702",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (531761, 8969708): {
         "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 8969708 (Balm 7.3.44, Forge 1.20.1) detail page declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/balm/files/8969708/additional-files",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     # These exact 1.20.1 Forge releases were reviewed against their CurseForge
     # project Environment declarations. The exact file IDs and loader/game
     # version are pinned so a different release cannot inherit this verdict.
     (367706, 9764716): {
-        "mod_ids": ["fancymenu"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["fancymenu"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9764716 belongs to FancyMenu, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/fancymenu",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (422301, 9758729): {
-        "mod_ids": ["sophisticatedbackpacks"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["sophisticatedbackpacks"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9758729 belongs to Sophisticated Backpacks, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (238222, 9749863): {
-        "mod_ids": ["jei"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["jei"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9749863 belongs to Just Enough Items, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/jei",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (850410, 7531004): {
-        "mod_ids": ["estrogen"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["estrogen"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 7531004 belongs to Estrogen, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/estrogen",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1794186, 9627355): {
-        "mod_ids": ["croptopia_serene_seasons"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["croptopia_serene_seasons"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9627355 declares Environment=Client & Server on its CurseForge file page.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/croptopia-x-serene-seasons/files/9627355",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (938643, 5109692): {
-        "mod_ids": ["melody"],
-        "classification": "CLIENT_ONLY",
+        "mod_ids": ["melody"], "classification": "CLIENT_ONLY",
         "reason": "Exact CurseForge file 5109692 (Melody 1.0.3 for Forge 1.20.1-1.20.4) is a client-only library and its exact file page declares Environment=Client.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/melody/files/5109692",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (410295, 5028413): {
-        "mod_ids": ["konkrete"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["konkrete"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 5028413 (Konkrete 1.8.0 for Forge 1.20-1.20.1) declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/konkrete/files/5028413",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (955399, 5770232): {
-        "mod_ids": ["glitchcore"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["glitchcore"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 5770232 (GlitchCore Forge 1.20.1-1.0.0.60) is a Forge 1.20.1 release under the Client & Server project environment.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/glitchcore/files/5770232",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1064999, 6522473): {
-        "mod_ids": ["sillyism"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["sillyism"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 6522473 (Sillyism 1.0.1 for Minecraft 1.20.1 Forge) is covered by the exact file page's Client & Server environment.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/sillyism/files/6522473",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (309927, 6406027): {
-        "mod_ids": ["curios"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["curios"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 6406027 (Curios API 5.14.0+1.20.1 for Forge/NeoForge) is covered by the exact file page's Client & Server environment.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/curios/files/6406027",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
         "supported_loaders": ["forge", "neoforge"],
     },
-    (1370540, 7800837): {
-        "mod_ids": ["seasonal_integration"],
-        "classification": "SERVER_REQUIRED",
-        "reason": "Exact CurseForge file 7800837 (Seasonal Integration 1.5.0 for Minecraft 1.20-1.20.6) is a server-environment Forge/NeoForge/Fabric release and includes Minecraft 1.20.1.",
-        "source": "https://www.curseforge.com/minecraft/mc-mods/seasonal-integration/files/7800837",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
-        "supported_loaders": ["forge", "neoforge", "fabric"],
-    },
     (32274, 9743452): {
-        "mod_ids": ["journeymap"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["journeymap"], "classification": "BOTH_SIDES",
         "reason": "Exact CurseForge file 9743452 (JourneyMap 6.0.8 for Minecraft 1.20.1 Forge) is covered by the exact file page's Client & Server environment.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/journeymap/files/9743452",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (964194, 9704009): {
-        "mod_ids": ["extraquests"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["extraquests"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9704009 belongs to ExtraQuests, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/extraquests",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (231951, 6206989): {
-        "mod_ids": ["immersiveengineering"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["immersiveengineering"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 6206989 belongs to Immersive Engineering, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/immersive-engineering",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (368825, 8697044): {
-        "mod_ids": ["inventoryessentials"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["inventoryessentials"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 8697044 declares Environment=Client & Server on its CurseForge file page.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/inventory-essentials/files/8697044",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (509285, 6373226): {
-        "mod_ids": ["createdeco"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["createdeco"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 6373226 belongs to Create Deco, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/create-deco/files/6373226",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1259952, 7894327): {
-        "mod_ids": ["cynosure"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["cynosure"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 7894327 belongs to Cynosure, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/cynosure",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (885449, 4889101): {
-        "mod_ids": ["epherolib"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["epherolib"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 4889101 belongs to EpheroLib, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/epherolib",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1700252, 9307455): {
-        "mod_ids": ["powergen"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["powergen"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9307455 declares Environment=Client & Server; its description says to install on the server and every client.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/power-generators/files/9307455",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (429235, 4810975): {
-        "mod_ids": ["ferritecore"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["ferritecore"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 4810975 declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/ferritecore/files/4810975",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
         "supported_loaders": ["forge", "neoforge"],
     },
     (704113, 5486070): {
-        "mod_ids": ["botarium"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["botarium"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 5486070 belongs to Botarium, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/botarium",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
         "supported_loaders": ["forge", "neoforge"],
     },
     (1318310, 8954729): {
-        "mod_ids": ["northstar"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["northstar"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 8954729 belongs to Create: Northstar - Redux, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/northstar-redux/files/8954729",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
         "supported_loaders": ["forge", "neoforge"],
     },
     (1490903, 7785033): {
-        "mod_ids": ["cqtzs_drugs_mod"],
-        "classification": "SERVER_REQUIRED",
+        "mod_ids": ["cqtzs_drugs_mod"], "classification": "SERVER_REQUIRED",
         "reason": "Exact 1.20.1 Forge file 7785033 declares Environment=Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/cqtzs-medicine-mod/files/7785033",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1600514, 9307053): {
-        "mod_ids": ["create_quarry"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["create_quarry"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9307053 belongs to Create: Quarry, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/create-quarry/files/9307053",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1604200, 8599645): {
-        "mod_ids": ["civ"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["civ"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 8599645 belongs to Salami's Substances: Illicit, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/salamis-substances-illicit",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (326652, 8889041): {
-        "mod_ids": ["cupboard"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["cupboard"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 8889041 belongs to Cupboard, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/cupboard/files/8889041",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
         "supported_loaders": ["forge", "neoforge"],
     },
     (1486450, 8065080): {
-        "mod_ids": ["unife"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["unife"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 8065080 belongs to Create: UniFE, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/unife",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
         "supported_loaders": ["forge", "neoforge"],
     },
     (1303234, 6748857): {
-        "mod_ids": ["deadout"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["deadout"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 6748857 declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/deadout-medical-supplies/files/6748857",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1253742, 8109844): {
-        "mod_ids": ["integrated_lucky_blocks"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["integrated_lucky_blocks"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 8109844 belongs to Integrated Lucky Blocks, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/integrated-lucky-blocks",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1305832, 7377484): {
-        "mod_ids": ["simple_drugs"],
-        "classification": "SERVER_REQUIRED",
+        "mod_ids": ["simple_drugs"], "classification": "SERVER_REQUIRED",
         "reason": "Exact 1.20.1 Forge file 7377484 declares Environment=Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/simple-substances-forge/files/7377484",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1088354, 9271588): {
-        "mod_ids": ["tleveling"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["tleveling"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9271588 declares Environment=Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/tinkers-tool-leveling-2/files/9271588",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
     },
     (1474436, 9565357): {
-        "mod_ids": ["addictives"],
-        "classification": "BOTH_SIDES",
+        "mod_ids": ["addictives"], "classification": "BOTH_SIDES",
         "reason": "Exact 1.20.1 Forge file 9565357 belongs to Create: Addictives, whose CurseForge Environment is Client & Server.",
         "source": "https://www.curseforge.com/minecraft/mc-mods/create-addictives/files/9565357",
-        "minecraft_version": "1.20.1",
-        "loader": "forge",
+        "minecraft_version": "1.20.1", "loader": "forge",
         "supported_loaders": ["forge", "neoforge"],
     },
 }
@@ -1482,28 +1226,12 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
         # legacy/Jar-in-Jar evidence, so this does not replace it.
         generic_details = inspect_loader_metadata(path)
         if generic_details.get("loader") in {"fabric", "quilt"}:
-            result.update(
-                {
-                    k: v
-                    for k, v in generic_details.items()
-                    if k
-                    in {
-                        "classification",
-                        "reason",
-                        "loader",
-                        "loader_version_requirement",
-                        "mod_ids",
-                        "mod_versions",
-                        "mod_names",
-                        "minecraft_version_requirement",
-                        "metadata_files",
-                        "declared_dependencies",
-                        "dependency_side_declarations",
-                        "entrypoints",
-                        "archive_sha256",
-                    }
-                }
-            )
+            result.update({k: v for k, v in generic_details.items() if k in {
+                "classification", "reason", "loader", "loader_version_requirement",
+                "mod_ids", "mod_versions", "mod_names", "minecraft_version_requirement",
+                "metadata_files", "declared_dependencies", "dependency_side_declarations",
+                "entrypoints", "archive_sha256",
+            }})
             result["evidence"] = list(generic_details.get("evidence", []))
             result["shared_loader_inspection"] = True
         if isinstance(path, bytes):
@@ -1517,37 +1245,22 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
             result["archive_sha256"] = digest.hexdigest()
             source = Path(path)
         with zipfile.ZipFile(source) as archive:
-            names = {
-                name.replace("\\", "/").casefold(): name for name in archive.namelist()
-            }
+            names = {name.replace("\\", "/").casefold(): name for name in archive.namelist()}
             # Fabric and Quilt explicitly define the runtime environment.
-            for key, loader_name in (
-                ("fabric.mod.json", "fabric"),
-                ("quilt.mod.json", "quilt"),
-            ):
+            for key, loader_name in (("fabric.mod.json", "fabric"), ("quilt.mod.json", "quilt")):
                 actual = names.get(key)
                 if not actual:
                     continue
                 data = json.loads(archive.read(actual).decode("utf-8-sig"))
                 if not isinstance(data, dict):
                     raise ValueError(f"{actual} is not a JSON object")
-                loader_data = (
-                    data.get("quilt_loader", {}) if loader_name == "quilt" else data
-                )
+                loader_data = data.get("quilt_loader", {}) if loader_name == "quilt" else data
                 if not isinstance(loader_data, dict):
                     loader_data = {}
-                mod_id = (
-                    str(loader_data.get("id", data.get("id", ""))).strip().casefold()
-                )
-                version = str(
-                    loader_data.get("version", data.get("version", ""))
-                ).strip()
+                mod_id = str(loader_data.get("id", data.get("id", ""))).strip().casefold()
+                version = str(loader_data.get("version", data.get("version", ""))).strip()
                 name = str(loader_data.get("name", data.get("name", mod_id))).strip()
-                env = (
-                    str(loader_data.get("environment", data.get("environment", "")))
-                    .strip()
-                    .casefold()
-                )
+                env = str(loader_data.get("environment", data.get("environment", ""))).strip().casefold()
                 result["loader"] = loader_name
                 result["metadata_files"].append(actual)
                 if mod_id:
@@ -1558,30 +1271,15 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
                 if isinstance(depends, dict) and depends.get("minecraft") is not None:
                     result["minecraft_version_requirement"] = str(depends["minecraft"])
                 elif isinstance(depends, list):
-                    minecraft_dep = next(
-                        (
-                            dep
-                            for dep in depends
-                            if isinstance(dep, dict)
-                            and str(dep.get("id", dep.get("modId", ""))).casefold()
-                            == "minecraft"
-                        ),
-                        None,
-                    )
+                    minecraft_dep = next((dep for dep in depends if isinstance(dep, dict) and str(dep.get("id", dep.get("modId", ""))).casefold() == "minecraft"), None)
                     if minecraft_dep:
-                        result["minecraft_version_requirement"] = str(
-                            minecraft_dep.get(
-                                "versions", minecraft_dep.get("version", "")
-                            )
-                        )
+                        result["minecraft_version_requirement"] = str(minecraft_dep.get("versions", minecraft_dep.get("version", "")))
                 if isinstance(loader_data.get("entrypoints"), dict):
-                    result["entrypoints"].append(
-                        {
-                            "source": actual,
-                            "kind": "entrypoints",
-                            "value": loader_data.get("entrypoints"),
-                        }
-                    )
+                    result["entrypoints"].append({
+                        "source": actual,
+                        "kind": "entrypoints",
+                        "value": loader_data.get("entrypoints"),
+                    })
                 dependency_groups = (
                     ("depends", "required"),
                     ("recommends", "optional"),
@@ -1594,62 +1292,36 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
                     if not isinstance(values, dict):
                         continue
                     for dependency_id, version_range in values.items():
-                        result["declared_dependencies"].append(
-                            {
-                                "parent_mod_id": mod_id,
-                                "mod_id": str(dependency_id).casefold(),
-                                "version_range": str(version_range),
-                                "relation": relation,
-                                "source": actual,
-                            }
-                        )
+                        result["declared_dependencies"].append({
+                            "parent_mod_id": mod_id,
+                            "mod_id": str(dependency_id).casefold(),
+                            "version_range": str(version_range),
+                            "relation": relation,
+                            "source": actual,
+                        })
                 env_map = {
-                    "client": (
-                        "CLIENT_ONLY",
-                        "Loader metadata declares client environment.",
-                    ),
-                    "server": (
-                        "SERVER_REQUIRED",
-                        "Loader metadata declares server environment.",
-                    ),
-                    "*": (
-                        "BOTH_SIDES",
-                        "Loader metadata declares support for both environments.",
-                    ),
-                    "both": (
-                        "BOTH_SIDES",
-                        "Loader metadata declares support for both environments.",
-                    ),
+                    "client": ("CLIENT_ONLY", "Loader metadata declares client environment."),
+                    "server": ("SERVER_REQUIRED", "Loader metadata declares server environment."),
+                    "*": ("BOTH_SIDES", "Loader metadata declares support for both environments."),
+                    "both": ("BOTH_SIDES", "Loader metadata declares support for both environments."),
                 }
                 if env in env_map:
                     result["classification"], result["reason"] = env_map[env]
-                    result["evidence"].append(
-                        {"source": actual, "detail": f"environment={env}"}
-                    )
+                    result["evidence"].append({"source": actual, "detail": f"environment={env}"})
                 else:
-                    result["evidence"].append(
-                        {
-                            "source": actual,
-                            "detail": "No recognized environment declaration.",
-                        }
-                    )
+                    result["evidence"].append({"source": actual, "detail": "No recognized environment declaration."})
                 break
 
             # Forge and NeoForge metadata identify mods/loader/dependency requirements,
             # but dependency side=BOTH is NOT a declaration that the mod itself is both-side.
             if not result["mod_ids"]:
-                for key, loader_name in (
-                    ("meta-inf/mods.toml", "forge"),
-                    ("meta-inf/neoforge.mods.toml", "neoforge"),
-                ):
+                for key, loader_name in (("meta-inf/mods.toml", "forge"), ("meta-inf/neoforge.mods.toml", "neoforge")):
                     actual = names.get(key)
                     if not actual:
                         continue
                     data = tomllib.loads(archive.read(actual).decode("utf-8-sig"))
                     result["loader"] = loader_name
-                    result["loader_version_requirement"] = str(
-                        data.get("loaderVersion", "")
-                    ).strip()
+                    result["loader_version_requirement"] = str(data.get("loaderVersion", "")).strip()
                     result["metadata_files"].append(actual)
                     mods = data.get("mods", [])
                     dependencies = data.get("dependencies", {})
@@ -1667,21 +1339,11 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
                             result["mod_ids"].append(mod_id)
                             result["mod_versions"][mod_id] = version
                             result["mod_names"].append(display_name or mod_id)
-                            dep_entries = (
-                                dependencies.get(mod_id, [])
-                                if isinstance(dependencies, dict)
-                                else []
-                            )
+                            dep_entries = dependencies.get(mod_id, []) if isinstance(dependencies, dict) else []
                             if isinstance(dep_entries, list):
                                 for dep in dep_entries:
-                                    if (
-                                        isinstance(dep, dict)
-                                        and str(dep.get("modId", "")).casefold()
-                                        == "minecraft"
-                                    ):
-                                        result["minecraft_version_requirement"] = str(
-                                            dep.get("versionRange", "")
-                                        )
+                                    if isinstance(dep, dict) and str(dep.get("modId", "")).casefold() == "minecraft":
+                                        result["minecraft_version_requirement"] = str(dep.get("versionRange", ""))
                                         break
                     # Forge's dependency.side values declare where a
                     # dependency is needed, not where the containing mod runs.
@@ -1695,50 +1357,36 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
                             for dep in dep_entries:
                                 if not isinstance(dep, dict) or not dep.get("modId"):
                                     continue
-                                result["declared_dependencies"].append(
-                                    {
-                                        "parent_mod_id": str(parent_mod_id).casefold(),
-                                        "mod_id": str(dep.get("modId", "")).casefold(),
-                                        "version_range": str(
-                                            dep.get("versionRange", "")
-                                        ),
-                                        "relation": (
-                                            "required"
-                                            if dep.get("mandatory", True) is not False
-                                            else "optional"
-                                        ),
-                                        "mandatory": dep.get("mandatory", True),
-                                        "side": str(dep.get("side", "BOTH")).upper(),
-                                        "ordering": str(dep.get("ordering", "")),
-                                        "source": actual,
-                                    }
-                                )
+                                result["declared_dependencies"].append({
+                                    "parent_mod_id": str(parent_mod_id).casefold(),
+                                    "mod_id": str(dep.get("modId", "")).casefold(),
+                                    "version_range": str(dep.get("versionRange", "")),
+                                    "relation": "required" if dep.get("mandatory", True) is not False else "optional",
+                                    "mandatory": dep.get("mandatory", True),
+                                    "side": str(dep.get("side", "BOTH")).upper(),
+                                    "ordering": str(dep.get("ordering", "")),
+                                    "source": actual,
+                                })
                                 if dep.get("side"):
-                                    dependency_sides.append(
-                                        {
-                                            "parent_mod_id": str(parent_mod_id),
-                                            "dependency_mod_id": str(
-                                                dep.get("modId", "")
-                                            ),
-                                            "side": str(dep.get("side", "")).upper(),
-                                            "mandatory": dep.get("mandatory"),
-                                        }
-                                    )
+                                    dependency_sides.append({
+                                        "parent_mod_id": str(parent_mod_id),
+                                        "dependency_mod_id": str(dep.get("modId", "")),
+                                        "side": str(dep.get("side", "")).upper(),
+                                        "mandatory": dep.get("mandatory"),
+                                    })
                     result["dependency_side_declarations"] = dependency_sides
                     result["reason"] = (
                         "Forge/NeoForge metadata identifies the mod and loader but does not declare "
                         "the mod's own physical side. Dependency side declarations are recorded "
                         "separately and are not misapplied to the parent mod."
                     )
-                    result["evidence"].append(
-                        {
-                            "source": actual,
-                            "detail": (
-                                "Forge/NeoForge mod identity and loader metadata found; "
-                                f"dependency-side declarations={dependency_sides!r}; displayTest is not a side declaration."
-                            ),
-                        }
-                    )
+                    result["evidence"].append({
+                        "source": actual,
+                        "detail": (
+                            "Forge/NeoForge mod identity and loader metadata found; "
+                            f"dependency-side declarations={dependency_sides!r}; displayTest is not a side declaration."
+                        ),
+                    })
                     break
 
             # Legacy Forge metadata has a direct modSide declaration. Some
@@ -1753,49 +1401,26 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
                 for entry in entries:
                     if not isinstance(entry, dict):
                         continue
-                    mod_id = (
-                        str(entry.get("modid", entry.get("modId", "")))
-                        .strip()
-                        .casefold()
-                    )
+                    mod_id = str(entry.get("modid", entry.get("modId", ""))).strip().casefold()
                     if mod_id:
                         if mod_id not in result["mod_ids"]:
                             result["mod_ids"].append(mod_id)
-                            result["mod_versions"][mod_id] = str(
-                                entry.get("version", "")
-                            )
+                            result["mod_versions"][mod_id] = str(entry.get("version", ""))
                             result["mod_names"].append(str(entry.get("name", mod_id)))
                     side = str(entry.get("modSide", "")).strip().casefold()
                     mapping = {
-                        "client": (
-                            "CLIENT_ONLY",
-                            "Legacy Forge metadata declares client-only mod side.",
-                        ),
-                        "server": (
-                            "SERVER_REQUIRED",
-                            "Legacy Forge metadata declares server-only mod side.",
-                        ),
-                        "both": (
-                            "BOTH_SIDES",
-                            "Legacy Forge metadata supports both sides.",
-                        ),
+                        "client": ("CLIENT_ONLY", "Legacy Forge metadata declares client-only mod side."),
+                        "server": ("SERVER_REQUIRED", "Legacy Forge metadata declares server-only mod side."),
+                        "both": ("BOTH_SIDES", "Legacy Forge metadata supports both sides."),
                     }
-                    if side in mapping and (
-                        not modern_ids or not mod_id or mod_id in modern_ids
-                    ):
+                    if side in mapping and (not modern_ids or not mod_id or mod_id in modern_ids):
                         side_records.append((mapping[side][0], side, mod_id))
                 distinct_sides = {record[0] for record in side_records}
                 if len(distinct_sides) == 1:
                     legacy_classification = next(iter(distinct_sides))
                     existing_classification = result.get("classification", "UNKNOWN")
-                    if existing_classification not in {
-                        "UNKNOWN",
-                        legacy_classification,
-                    }:
-                        if {existing_classification, legacy_classification} == {
-                            "SERVER_REQUIRED",
-                            "BOTH_SIDES",
-                        }:
+                    if existing_classification not in {"UNKNOWN", legacy_classification}:
+                        if {existing_classification, legacy_classification} == {"SERVER_REQUIRED", "BOTH_SIDES"}:
                             classification = "BOTH_SIDES"
                         else:
                             classification = "UNKNOWN"
@@ -1811,33 +1436,25 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
                             "SERVER_REQUIRED": "Legacy Forge mcmod.info explicitly declares modSide=SERVER.",
                             "BOTH_SIDES": "Legacy Forge mcmod.info explicitly declares modSide=BOTH.",
                         }[classification]
-                    result["evidence"].append(
-                        {
-                            "source": actual,
-                            "detail": "; ".join(
-                                f"modId={mod_id or '(unspecified)'} modSide={side}"
-                                for _, side, mod_id in side_records
-                            ),
-                        }
-                    )
+                    result["evidence"].append({
+                        "source": actual,
+                        "detail": "; ".join(
+                            f"modId={mod_id or '(unspecified)'} modSide={side}"
+                            for _, side, mod_id in side_records
+                        ),
+                    })
                 elif len(distinct_sides) > 1:
                     result["classification"] = "UNKNOWN"
-                    result["reason"] = (
-                        "Legacy mcmod.info contains conflicting modSide declarations."
-                    )
-                    result["evidence"].append(
-                        {
-                            "source": actual,
-                            "detail": f"Conflicting modSide declarations: {side_records!r}",
-                        }
-                    )
+                    result["reason"] = "Legacy mcmod.info contains conflicting modSide declarations."
+                    result["evidence"].append({
+                        "source": actual,
+                        "detail": f"Conflicting modSide declarations: {side_records!r}",
+                    })
                 elif entries:
-                    result["evidence"].append(
-                        {
-                            "source": actual,
-                            "detail": "Legacy metadata was inspected; no matching explicit modSide declaration was found.",
-                        }
-                    )
+                    result["evidence"].append({
+                        "source": actual,
+                        "detail": "Legacy metadata was inspected; no matching explicit modSide declaration was found.",
+                    })
                 if actual not in result["metadata_files"]:
                     result["metadata_files"].append(actual)
 
@@ -1847,144 +1464,62 @@ def _inspect_mod_archive(path: Path | bytes) -> dict:
                 result["metadata_files"].append(jarjar_name)
                 try:
                     payload = json.loads(archive.read(jarjar_name).decode("utf-8-sig"))
-                    for item in (
-                        payload.get("jars", []) if isinstance(payload, dict) else []
-                    ):
+                    for item in payload.get("jars", []) if isinstance(payload, dict) else []:
                         if not isinstance(item, dict):
                             continue
-                        nested_path = (
-                            str(item.get("path", "")).replace("\\", "/").lstrip("/")
-                        )
+                        nested_path = str(item.get("path", "")).replace("\\", "/").lstrip("/")
                         nested_name = names.get(nested_path.casefold())
-                        identifier = (
-                            item.get("identifier", {})
-                            if isinstance(item.get("identifier"), dict)
-                            else {}
-                        )
-                        version_info = (
-                            item.get("version", {})
-                            if isinstance(item.get("version"), dict)
-                            else {}
-                        )
+                        identifier = item.get("identifier", {}) if isinstance(item.get("identifier"), dict) else {}
+                        version_info = item.get("version", {}) if isinstance(item.get("version"), dict) else {}
                         provider = {
-                            "artifact": ":".join(
-                                str(identifier.get(key, ""))
-                                for key in ("group", "artifact")
-                            ).strip(":"),
-                            "artifact_version": str(
-                                version_info.get("artifactVersion", "")
-                            ),
+                            "artifact": ":".join(str(identifier.get(key, "")) for key in ("group", "artifact")).strip(":"),
+                            "artifact_version": str(version_info.get("artifactVersion", "")),
                             "version_range": str(version_info.get("range", "")),
                             "path": nested_name or nested_path,
                             "mod_ids": [],
                         }
                         result["embedded_dependencies"].append(provider)
-                        if not nested_name or not nested_name.casefold().endswith(
-                            ".jar"
-                        ):
+                        if not nested_name or not nested_name.casefold().endswith(".jar"):
                             continue
                         info = archive.getinfo(nested_name)
                         if info.file_size > 64 * 1024 * 1024:
                             continue
-                        with zipfile.ZipFile(
-                            io.BytesIO(archive.read(nested_name))
-                        ) as nested:
+                        with zipfile.ZipFile(io.BytesIO(archive.read(nested_name))) as nested:
                             nested_names = {n.casefold(): n for n in nested.namelist()}
-                            nested_meta = next(
-                                (
-                                    nested_names[k]
-                                    for k in (
-                                        "meta-inf/mods.toml",
-                                        "meta-inf/neoforge.mods.toml",
-                                    )
-                                    if k in nested_names
-                                ),
-                                None,
-                            )
+                            nested_meta = next((nested_names[k] for k in ("meta-inf/mods.toml", "meta-inf/neoforge.mods.toml") if k in nested_names), None)
                             if nested_meta:
-                                nested_data = tomllib.loads(
-                                    nested.read(nested_meta).decode("utf-8-sig")
-                                )
+                                nested_data = tomllib.loads(nested.read(nested_meta).decode("utf-8-sig"))
                                 for mod in nested_data.get("mods", []):
                                     if isinstance(mod, dict) and mod.get("modId"):
                                         mod_id = str(mod["modId"]).casefold()
                                         provider["mod_ids"].append(mod_id)
-                                        result["embedded_mods"].append(
-                                            {
-                                                "mod_id": mod_id,
-                                                "name": str(
-                                                    mod.get("displayName", mod["modId"])
-                                                ),
-                                                "version": str(mod.get("version", "")),
-                                                "path": nested_name,
-                                            }
-                                        )
+                                        result["embedded_mods"].append({
+                                            "mod_id": mod_id,
+                                            "name": str(mod.get("displayName", mod["modId"])),
+                                            "version": str(mod.get("version", "")),
+                                            "path": nested_name,
+                                        })
                             else:
                                 nested_fabric = nested_names.get("fabric.mod.json")
                                 nested_quilt = nested_names.get("quilt.mod.json")
-                                nested_json = (
-                                    nested.read(nested_fabric or nested_quilt).decode(
-                                        "utf-8-sig"
-                                    )
-                                    if (nested_fabric or nested_quilt)
-                                    else ""
-                                )
+                                nested_json = nested.read(nested_fabric or nested_quilt).decode("utf-8-sig") if (nested_fabric or nested_quilt) else ""
                                 if nested_json:
                                     nested_data = json.loads(nested_json)
-                                    nested_loader = (
-                                        nested_data.get("quilt_loader", {})
-                                        if nested_quilt
-                                        else nested_data
-                                    )
+                                    nested_loader = nested_data.get("quilt_loader", {}) if nested_quilt else nested_data
                                     if not isinstance(nested_loader, dict):
                                         nested_loader = {}
-                                    mod_id = str(
-                                        nested_loader.get(
-                                            "id", nested_data.get("id", "")
-                                        )
-                                    ).casefold()
+                                    mod_id = str(nested_loader.get("id", nested_data.get("id", ""))).casefold()
                                     if mod_id:
                                         provider["mod_ids"].append(mod_id)
-                                        result["embedded_mods"].append(
-                                            {
-                                                "mod_id": mod_id,
-                                                "name": str(
-                                                    nested_loader.get(
-                                                        "name",
-                                                        nested_data.get("name", mod_id),
-                                                    )
-                                                ),
-                                                "version": str(
-                                                    nested_loader.get(
-                                                        "version",
-                                                        nested_data.get("version", ""),
-                                                    )
-                                                ),
-                                                "path": nested_name,
-                                            }
-                                        )
-                except (
-                    KeyError,
-                    TypeError,
-                    ValueError,
-                    zipfile.BadZipFile,
-                    UnicodeDecodeError,
-                ):
-                    result["evidence"].append(
-                        {
-                            "source": jarjar_name,
-                            "detail": "Jar-in-Jar metadata was present but could not be fully inspected.",
-                        }
-                    )
-    except (
-        OSError,
-        zipfile.BadZipFile,
-        EOFError,
-        UnicodeDecodeError,
-        json.JSONDecodeError,
-        ValueError,
-        tomllib.TOMLDecodeError,
-    ) as exc:
+                                        result["embedded_mods"].append({
+                                            "mod_id": mod_id,
+                                            "name": str(nested_loader.get("name", nested_data.get("name", mod_id))),
+                                            "version": str(nested_loader.get("version", nested_data.get("version", ""))),
+                                            "path": nested_name,
+                                        })
+                except (KeyError, TypeError, ValueError, zipfile.BadZipFile, UnicodeDecodeError):
+                    result["evidence"].append({"source": jarjar_name, "detail": "Jar-in-Jar metadata was present but could not be fully inspected."})
+    except (OSError, zipfile.BadZipFile, EOFError, UnicodeDecodeError, json.JSONDecodeError, ValueError, tomllib.TOMLDecodeError) as exc:
         result["reason"] = f"Mod metadata could not be parsed: {exc}"
         result["evidence"].append({"source": "archive", "detail": result["reason"]})
     return result
@@ -2016,51 +1551,35 @@ def _apply_known_mod_compatibility(
             if (
                 observed_ids.intersection(expected_mod_ids)
                 if expected_mod_ids
-                else bool(observed_ids)
-                or exact_record.get("allow_missing_mod_id", False)
+                else bool(observed_ids) or exact_record.get("allow_missing_mod_id", False)
             ):
                 record = exact_record
         elif mod_id:
-            record = _KNOWN_MOD_COMPATIBILITY.get(
-                (mod_id, version)
-            ) or _KNOWN_MOD_COMPATIBILITY.get((mod_id, "*"))
+            record = _KNOWN_MOD_COMPATIBILITY.get((mod_id, version)) or _KNOWN_MOD_COMPATIBILITY.get((mod_id, "*"))
         if not record:
             continue
         expected_project = record.get("project_id")
         expected_file = record.get("file_id")
         if expected_project is not None or expected_file is not None:
             exact_file_match = (
-                project_id is not None
-                and file_id is not None
-                and project_id == expected_project
-                and file_id == expected_file
+                project_id is not None and file_id is not None
+                and project_id == expected_project and file_id == expected_file
             )
             exact_binary_match = bool(
                 record.get("sha256")
                 and details.get("archive_sha256")
-                and details.get("archive_sha256").casefold()
-                == record["sha256"].casefold()
+                and details.get("archive_sha256").casefold() == record["sha256"].casefold()
             )
             if not exact_file_match and not exact_binary_match:
                 continue
-        supported_loaders = record.get(
-            "supported_loaders", [record.get("loader", "unknown")]
-        )
+        supported_loaders = record.get("supported_loaders", [record.get("loader", "unknown")])
         if details.get("loader") not in {"unknown", *supported_loaders}:
             continue
         details["classification"] = record["classification"]
         details["reason"] = record["reason"]
-        details.setdefault("evidence", []).append(
-            {"source": record["source"], "detail": record["reason"]}
-        )
-        details["minecraft_version"] = details.get("minecraft_version") or record.get(
-            "minecraft_version", ""
-        )
-        details["loader"] = (
-            details.get("loader")
-            if details.get("loader") != "unknown"
-            else record.get("loader", "unknown")
-        )
+        details.setdefault("evidence", []).append({"source": record["source"], "detail": record["reason"]})
+        details["minecraft_version"] = details.get("minecraft_version") or record.get("minecraft_version", "")
+        details["loader"] = details.get("loader") if details.get("loader") != "unknown" else record.get("loader", "unknown")
         if record.get("supported_loaders"):
             details["supported_loaders"] = list(record["supported_loaders"])
         details["curseforge_project_id"] = project_id or record.get("project_id")
@@ -2094,10 +1613,7 @@ def _merge_compatibility_signals(
             # support but does not, by itself, say the client side is
             # unsupported. It is therefore compatible with a stronger
             # exact-file Client & Server declaration.
-            if {metadata_classification, archive_classification} == {
-                "SERVER_REQUIRED",
-                "BOTH_SIDES",
-            }:
+            if {metadata_classification, archive_classification} == {"SERVER_REQUIRED", "BOTH_SIDES"}:
                 return "BOTH_SIDES", (
                     "CurseForge metadata confirms server-side support and exact-file/archive evidence "
                     "confirms that the mod supports both client and server."
@@ -2110,9 +1626,7 @@ def _merge_compatibility_signals(
         return metadata_classification, metadata_reason
     if archive_classification != "UNKNOWN":
         return archive_classification, archive_details.get("reason", "")
-    return "UNKNOWN", metadata_reason or archive_details.get(
-        "reason", "No compatibility evidence was found."
-    )
+    return "UNKNOWN", metadata_reason or archive_details.get("reason", "No compatibility evidence was found.")
 
 
 def _preserve_compatibility_review_archive(
@@ -2161,9 +1675,7 @@ def _record_compatibility_decision(
     curseforge_metadata: dict | None = None,
 ) -> None:
     _attach_compatibility_details(
-        entry,
-        details,
-        curseforge_metadata=curseforge_metadata,
+        entry, details, curseforge_metadata=curseforge_metadata,
         decision=entry.get("action", "review"),
     )
     report.setdefault("mod_compatibility_decisions", []).append(dict(entry))
@@ -2176,14 +1688,11 @@ def _archive_target_incompatibility(
 ) -> str:
     target_loader = str(expected_loader_id).split("-", 1)[0].casefold()
     detected_loader = str(details.get("loader", "unknown")).casefold()
-    reviewed_loaders = {
-        str(item).casefold() for item in details.get("supported_loaders", [])
-    }
-    if (
-        target_loader
-        and detected_loader not in {"", "unknown", target_loader}
-        and target_loader not in reviewed_loaders
-    ):
+    reviewed_loaders = {str(item).casefold() for item in details.get("supported_loaders", [])}
+    # The archive's own loader metadata is authoritative. A CurseForge file
+    # can advertise multiple loaders at the project/file level, but that must
+    # never override a concrete archive declaration such as fabric.mod.json.
+    if target_loader and detected_loader not in {"", "unknown", target_loader}:
         return (
             f"Mod loader mismatch: archive metadata declares {detected_loader}, "
             f"but the server pack targets {target_loader}."
@@ -2196,10 +1705,7 @@ def _archive_target_incompatibility(
                 f"but the server pack targets {expected_minecraft_version}."
             )
         requirement = str(details.get("minecraft_version_requirement", "")).strip()
-        if (
-            requirement
-            and version_satisfies(expected_minecraft_version, requirement) is False
-        ):
+        if requirement and version_satisfies(expected_minecraft_version, requirement) is False:
             return (
                 f"Minecraft version mismatch: mod requires {requirement}, "
                 f"server pack targets {expected_minecraft_version}."
@@ -2208,11 +1714,7 @@ def _archive_target_incompatibility(
     # loader family check above is not sufficient: a Forge 47.x JAR can still
     # require a newer Forge build than the target pack provides.
     loader_requirement = str(details.get("loader_version_requirement", "")).strip()
-    target_loader_version = (
-        str(expected_loader_id).split("-", 1)[1].strip()
-        if "-" in str(expected_loader_id)
-        else ""
-    )
+    target_loader_version = str(expected_loader_id).split("-", 1)[1].strip() if "-" in str(expected_loader_id) else ""
     if loader_requirement and target_loader_version:
         loader_match = version_satisfies(target_loader_version, loader_requirement)
         if loader_match is False:
@@ -2239,9 +1741,7 @@ def _attach_compatibility_details(
     mod = metadata.get("mod") if isinstance(metadata.get("mod"), dict) else {}
     ids = details.get("mod_ids", [])
     names = details.get("mod_names", [])
-    raw_classification = entry.get(
-        "classification", details.get("classification", "UNKNOWN")
-    )
+    raw_classification = entry.get("classification", details.get("classification", "UNKNOWN"))
     canonical_classification = {
         "SERVER_REQUIRED": "SERVER_ONLY",
         "BOTH_SIDES": "CLIENT_AND_SERVER",
@@ -2260,117 +1760,80 @@ def _attach_compatibility_details(
         "UNKNOWN": "UNKNOWN_REQUIRES_REVIEW",
     }.get(raw_classification, "UNKNOWN_REQUIRES_REVIEW")
     install_action = decision or entry.get("action", "review")
-    blocks_ready = decision_classification == "UNKNOWN_REQUIRES_REVIEW" or str(
-        install_action
-    ).casefold() in {"failed", "pending", "review"}
+    blocks_ready = (
+        decision_classification == "UNKNOWN_REQUIRES_REVIEW"
+        or str(install_action).casefold() in {"failed", "pending", "review"}
+    )
     evidence = details.get("evidence", [])
     unknown_reason_category = details.get("unknown_reason_category", "")
     if raw_classification == "UNKNOWN":
         metadata_sources = [metadata, mod]
         explicit_environment = any(
-            _normalize_curseforge_environment(str(source.get("environment", "")))
-            not in {"", "not set", "unknown"}
-            for source in metadata_sources
-            if isinstance(source, dict)
+            _normalize_curseforge_environment(str(source.get("environment", ""))) not in {"", "not set", "unknown"}
+            for source in metadata_sources if isinstance(source, dict)
         )
         explicit_side_fields = any(
-            any(
-                key in source
-                for key in (
-                    "clientSide",
-                    "serverSide",
-                    "isClientSide",
-                    "isServerSide",
-                    "isClientSideOnly",
-                    "isServerSideOnly",
-                    "clientOnly",
-                    "serverOnly",
-                )
-            )
-            for source in metadata_sources
-            if isinstance(source, dict)
+            any(key in source for key in (
+                "clientSide", "serverSide", "isClientSide", "isServerSide",
+                "isClientSideOnly", "isServerSideOnly", "clientOnly", "serverOnly",
+            ))
+            for source in metadata_sources if isinstance(source, dict)
         )
         if not explicit_environment and not explicit_side_fields:
             unknown_reason_category = "missing_curseforge_environment"
-    evidence_sources = list(
-        dict.fromkeys(
-            str(item.get("source", ""))
-            for item in evidence
-            if isinstance(item, dict) and item.get("source")
-        )
-    )
-    entry.update(
-        {
-            "decision": decision_classification,
-            "installation_action": install_action,
-            "blocks_ready": blocks_ready,
-            "compatibility_classification": canonical_classification,
-            "archive_inspected": bool(details.get("archive_sha256")),
-            "mod_name": str(
-                metadata.get("displayName")
-                or mod.get("name")
-                or (names[0] if names else entry.get("filename", "Unknown mod"))
-            ),
-            "mod_id": ids[0] if ids else "unknown",
-            "mod_ids": ids,
-            "mod_versions": details.get("mod_versions", {}),
-            "minecraft_version": details.get("minecraft_version")
-            or _metadata_minecraft_version(metadata),
-            "minecraft_version_requirement": details.get(
-                "minecraft_version_requirement", ""
-            ),
-            "loader": (
-                details.get("loader")
-                if details.get("loader") not in {None, "", "unknown"}
-                else _metadata_loader(metadata)
-            ),
-            "loader_version_requirement": details.get("loader_version_requirement", ""),
-            "side_compatibility": (
-                "UNKNOWN"
-                if raw_classification == "INCOMPATIBLE"
-                else canonical_classification
-            ),
-            "installation_decision": decision or entry.get("action", "review"),
-            "evidence": evidence,
-            "evidence_sources": evidence_sources,
-            "metadata_files": details.get("metadata_files", []),
-            "embedded_mods": details.get("embedded_mods", []),
-            "embedded_dependencies": details.get("embedded_dependencies", []),
-            "dependency_side_declarations": details.get(
-                "dependency_side_declarations", []
-            ),
-            "declared_dependencies": details.get("declared_dependencies", []),
-            "curseforge_dependency_side_declarations": [
-                {
-                    "dependency_project_id": dependency.get("modId"),
-                    "side": str(
-                        dependency.get("side", dependency.get("serverSide", ""))
-                    ).upper(),
-                    "relation_type": dependency.get("relationType"),
-                    "required": dependency.get("required"),
-                }
-                for dependency in metadata.get("dependencies", [])
-                if isinstance(dependency, dict)
-                and (dependency.get("side") or dependency.get("serverSide"))
-            ],
-            "archive_sha256": details.get("archive_sha256", ""),
-            "entrypoints": details.get("entrypoints", []),
-            "service_declarations": details.get("service_declarations", []),
-            "class_analysis": details.get("class_analysis", {}),
-            "curseforge_environment_evidence": details.get(
-                "curseforge_environment_evidence", {}
-            ),
-            "unknown_reason_category": unknown_reason_category,
-        }
-    )
+    evidence_sources = list(dict.fromkeys(
+        str(item.get("source", "")) for item in evidence
+        if isinstance(item, dict) and item.get("source")
+    ))
+    entry.update({
+        "decision": decision_classification,
+        "installation_action": install_action,
+        "blocks_ready": blocks_ready,
+        "compatibility_classification": canonical_classification,
+        "archive_inspected": bool(details.get("archive_sha256")),
+        "mod_name": str(metadata.get("displayName") or mod.get("name") or (names[0] if names else entry.get("filename", "Unknown mod"))),
+        "mod_id": ids[0] if ids else "unknown",
+        "mod_ids": ids,
+        "mod_versions": details.get("mod_versions", {}),
+        "minecraft_version": details.get("minecraft_version") or _metadata_minecraft_version(metadata),
+        "minecraft_version_requirement": details.get("minecraft_version_requirement", ""),
+        "loader": details.get("loader") if details.get("loader") not in {None, "", "unknown"} else _metadata_loader(metadata),
+        "loader_version_requirement": details.get("loader_version_requirement", ""),
+        "side_compatibility": (
+            "UNKNOWN" if raw_classification == "INCOMPATIBLE"
+            else canonical_classification
+        ),
+        "installation_decision": decision or entry.get("action", "review"),
+        "evidence": evidence,
+        "evidence_sources": evidence_sources,
+        "metadata_files": details.get("metadata_files", []),
+        "embedded_mods": details.get("embedded_mods", []),
+        "embedded_dependencies": details.get("embedded_dependencies", []),
+        "dependency_side_declarations": details.get("dependency_side_declarations", []),
+        "declared_dependencies": details.get("declared_dependencies", []),
+        "curseforge_dependency_side_declarations": [
+            {
+                "dependency_project_id": dependency.get("modId"),
+                "side": str(dependency.get("side", dependency.get("serverSide", ""))).upper(),
+                "relation_type": dependency.get("relationType"),
+                "required": dependency.get("required"),
+            }
+            for dependency in metadata.get("dependencies", [])
+            if isinstance(dependency, dict) and (dependency.get("side") or dependency.get("serverSide"))
+        ],
+        "archive_sha256": details.get("archive_sha256", ""),
+        "entrypoints": details.get("entrypoints", []),
+        "service_declarations": details.get("service_declarations", []),
+        "class_analysis": details.get("class_analysis", {}),
+        "curseforge_environment_evidence": details.get("curseforge_environment_evidence", {}),
+        "unknown_reason_category": unknown_reason_category,
+    })
     if entry.get("project_id") is not None:
         entry["curseforge_project_id"] = entry["project_id"]
-        entry.setdefault("evidence", []).append(
-            {
-                "source": f"CurseForge file metadata {entry['project_id']}:{entry.get('file_id', 'unknown')}",
-                "detail": entry.get("reason", "Compatibility metadata inspected."),
-            }
-        )
+        entry.setdefault("evidence", []).append({
+            "source": f"CurseForge file metadata {entry['project_id']}:{entry.get('file_id', 'unknown')}",
+            "detail": entry.get("reason", "Compatibility metadata inspected."),
+        })
     if entry.get("file_id") is not None:
         entry["curseforge_file_id"] = entry["file_id"]
     if details.get("curseforge_project_id"):
@@ -2403,11 +1866,7 @@ def _metadata_loader(metadata: dict) -> str:
 def _metadata_minecraft_version(metadata: dict) -> str:
     versions = metadata.get("gameVersions", [])
     if isinstance(versions, list):
-        candidates = [
-            str(value)
-            for value in versions
-            if re.fullmatch(r"\d+\.\d+(?:\.\d+)?", str(value))
-        ]
+        candidates = [str(value) for value in versions if re.fullmatch(r"\d+\.\d+(?:\.\d+)?", str(value))]
         if len(candidates) == 1:
             return candidates[0]
     return ""
@@ -2419,24 +1878,17 @@ def _classify_override_asset(
     content: bytes | None = None,
 ) -> tuple[str, str] | None:
     parts = [part.casefold() for part in relative.parts]
-    if any(
-        part in {"resourcepacks", "resource-packs", "resourcepack"} for part in parts
-    ):
-        return (
-            "resource",
-            "Resource-pack content is not installed on a dedicated server.",
-        )
+    if any(part in {"resourcepacks", "resource-packs", "resourcepack"} for part in parts):
+        return "resource", "Resource-pack content is not installed on a dedicated server."
     if any(part in {"shaderpacks", "shader-packs", "shaderpack"} for part in parts):
         return "shader", "Shader-pack content is not installed on a dedicated server."
     if any(part in {"screenshots", "saves"} for part in parts):
         return "client", "Minecraft screenshots and local saves are client-only data."
     if relative.name.casefold() in {"options.txt", "servers.dat"}:
-        return (
-            "client",
-            "Minecraft client preferences and server lists are not server data.",
-        )
+        return "client", "Minecraft client preferences and server lists are not server data."
     inspect_zip = relative.suffix.casefold() == ".zip" and (
-        content is not None or (source_file is not None and source_file.is_file())
+        content is not None
+        or (source_file is not None and source_file.is_file())
     )
     if inspect_zip:
         try:
@@ -2461,36 +1913,16 @@ def _classify_override_asset(
         ):
             return "shader", "ZIP contents identify this as a shader pack."
         if "pack.mcmeta" in entries:
-            return (
-                "resource",
-                "ZIP contents include resource-pack metadata (pack.mcmeta).",
-            )
+            return "resource", "ZIP contents include resource-pack metadata (pack.mcmeta)."
     if "config" in parts:
-        if any(
-            part in {"client", "clients", "client-config", "client-configs"}
-            for part in parts
-        ):
-            return (
-                "client",
-                "The override path explicitly identifies this as client configuration.",
-            )
-        if (
-            content is None
-            and source_file
-            and source_file.is_file()
-            and source_file.stat().st_size <= 65536
-        ):
+        if any(part in {"client", "clients", "client-config", "client-configs"} for part in parts):
+            return "client", "The override path explicitly identifies this as client configuration."
+        if content is None and source_file and source_file.is_file() and source_file.stat().st_size <= 65536:
             content = source_file.read_bytes()
         if content is not None and len(content) <= 65536:
             text = content.decode("utf-8", errors="replace")
-            if re.search(
-                r"(?im)^\s*(?:client[_-]?only|clientSideOnly|environment|side)\s*[:=]\s*['\"]?client\b",
-                text,
-            ):
-                return (
-                    "client",
-                    "Configuration content explicitly declares client-only scope.",
-                )
+            if re.search(r"(?im)^\s*(?:client[_-]?only|clientSideOnly|environment|side)\s*[:=]\s*['\"]?client\b", text):
+                return "client", "Configuration content explicitly declares client-only scope."
     return None
 
 
@@ -2510,43 +1942,32 @@ def inspect_server_pack(archive_path: Path) -> PackInspection:
             "Top-level entries: " + (", ".join(top_level[:30]) or "(none)"),
         ]
         manifest_names = [
-            name
-            for name in file_names
-            if PurePosixPath(name).name.lower() == "manifest.json"
+            name for name in file_names if PurePosixPath(name).name.lower() == "manifest.json"
         ]
         manifest_path = ""
         manifest = None
         if manifest_names:
-            manifest_path = (
-                "manifest.json"
-                if "manifest.json" in manifest_names
-                else manifest_names[0]
-            )
+            manifest_path = "manifest.json" if "manifest.json" in manifest_names else manifest_names[0]
             try:
                 manifest = json.loads(archive.read(manifest_path).decode("utf-8-sig"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                raise ValueError(
-                    f"CurseForge manifest '{manifest_path}' is invalid: {exc}"
-                ) from exc
+                raise ValueError(f"CurseForge manifest '{manifest_path}' is invalid: {exc}") from exc
             diagnostics.append(f"Manifest found: {manifest_path}.")
 
         startup_names = [
-            name
-            for name in file_names
+            name for name in file_names
             if (
                 PurePosixPath(name).name.lower() in PREBUILT_MARKERS
                 or PurePosixPath(name).name.lower().endswith("-server.jar")
                 or PurePosixPath(name).name.lower().endswith("-universal.jar")
                 or name.lower().endswith("/win_args.txt")
-            )
-            and not any(
+            ) and not any(
                 part.casefold() == "overrides"
                 for part in PurePosixPath(name).parts[:-1]
             )
         ]
         installer_names = [
-            name
-            for name in file_names
+            name for name in file_names
             if PurePosixPath(name).name.lower().endswith("-installer.jar")
             and not any(
                 part.casefold() == "overrides"
@@ -2554,38 +1975,26 @@ def inspect_server_pack(archive_path: Path) -> PackInspection:
             )
         ]
         if startup_names:
-            diagnostics.append(
-                "Server startup markers: " + ", ".join(startup_names[:20])
-            )
+            diagnostics.append("Server startup markers: " + ", ".join(startup_names[:20]))
         if installer_names:
-            diagnostics.append(
-                "Forge installer artifacts: " + ", ".join(installer_names[:20])
-            )
+            diagnostics.append("Forge installer artifacts: " + ", ".join(installer_names[:20]))
 
         if manifest is not None:
-            if (
-                manifest.get("manifestType") != "minecraftModpack"
-                or manifest.get("manifestVersion") != 1
-            ):
+            if manifest.get("manifestType") != "minecraftModpack" or manifest.get("manifestVersion") != 1:
                 raise ValueError(
                     "Unsupported CurseForge manifest format; cannot establish a supported server export "
                     "(it may be client-only)."
                 )
             minecraft = manifest.get("minecraft", {})
             if not isinstance(minecraft, dict):
-                raise ValueError(
-                    "CurseForge manifest 'minecraft' metadata must be an object."
-                )
+                raise ValueError("CurseForge manifest 'minecraft' metadata must be an object.")
             minecraft_version = str(minecraft.get("version", ""))
             loaders = minecraft.get("modLoaders", [])
             if not isinstance(loaders, list):
-                raise ValueError(
-                    "CurseForge manifest 'modLoaders' metadata must be a list."
-                )
+                raise ValueError("CurseForge manifest 'modLoaders' metadata must be a list.")
             primary_loader = next(
                 (
-                    item
-                    for item in loaders
+                    item for item in loaders
                     if isinstance(item, dict) and item.get("primary")
                 ),
                 None,
@@ -2597,36 +2006,23 @@ def inspect_server_pack(archive_path: Path) -> PackInspection:
                 raise ValueError("CurseForge manifest 'files' metadata must be a list.")
             override_value = manifest.get("overrides", "overrides")
             if not isinstance(override_value, str):
-                raise ValueError(
-                    "CurseForge manifest 'overrides' metadata must be a path string."
-                )
+                raise ValueError("CurseForge manifest 'overrides' metadata must be a path string.")
             override_value = override_value.replace("\\", "/")
             if override_value.strip():
-                override_path = PurePosixPath(manifest_path).parent / PurePosixPath(
-                    override_value
-                )
+                override_path = PurePosixPath(manifest_path).parent / PurePosixPath(override_value)
                 if (
                     override_path.is_absolute()
                     or ".." in override_path.parts
                     or any(part.endswith(":") for part in override_path.parts)
                 ):
-                    raise ValueError(
-                        "CurseForge manifest contains an unsafe overrides path."
-                    )
-                overrides_path = (
-                    "" if str(override_path) == "." else override_path.as_posix()
-                )
+                    raise ValueError("CurseForge manifest contains an unsafe overrides path.")
+                overrides_path = "" if str(override_path) == "." else override_path.as_posix()
             else:
                 overrides_path = ""
-            has_overrides = (
-                any(
-                    name == overrides_path
-                    or name.startswith(overrides_path.rstrip("/") + "/")
-                    for name in names
-                )
-                if overrides_path
-                else False
-            )
+            has_overrides = any(
+                name == overrides_path or name.startswith(overrides_path.rstrip("/") + "/")
+                for name in names
+            ) if overrides_path else False
             if overrides_path and has_overrides:
                 diagnostics.append(f"Overrides directory found: {overrides_path}.")
             diagnostics.append(
@@ -2636,81 +2032,43 @@ def inspect_server_pack(archive_path: Path) -> PackInspection:
 
             if startup_names:
                 return PackInspection(
-                    "prebuilt_server",
-                    tuple(diagnostics),
-                    manifest_path,
-                    manifest,
-                    minecraft_version,
-                    loader_id,
-                    overrides_path,
+                    "prebuilt_server", tuple(diagnostics), manifest_path, manifest,
+                    minecraft_version, loader_id, overrides_path,
                 )
 
             server_indicators = (
                 "server" in pack_name.casefold()
-                or any(
-                    name.lower() in {"server.properties", "eula.txt"}
-                    for name in file_names
-                )
-                or any(
-                    name.lower().endswith(("/server.properties", "/eula.txt"))
-                    for name in file_names
-                )
+                or any(name.lower() in {"server.properties", "eula.txt"} for name in file_names)
+                or any(name.lower().endswith(("/server.properties", "/eula.txt")) for name in file_names)
             )
             if not minecraft_version or not loader_id:
                 return PackInspection(
-                    "invalid_curseforge_export",
-                    tuple(diagnostics),
-                    manifest_path,
-                    manifest,
-                    minecraft_version,
-                    loader_id,
-                    overrides_path,
+                    "invalid_curseforge_export", tuple(diagnostics), manifest_path, manifest,
+                    minecraft_version, loader_id, overrides_path,
                 )
             loader_family = loader_id.split("-", 1)[0].casefold()
             if loader_family not in {"forge", "fabric", "neoforge", "quilt"}:
                 return PackInspection(
-                    "unsupported_loader_export",
-                    tuple(diagnostics),
-                    manifest_path,
-                    manifest,
-                    minecraft_version,
-                    loader_id,
-                    overrides_path,
+                    "unsupported_loader_export", tuple(diagnostics), manifest_path, manifest,
+                    minecraft_version, loader_id, overrides_path,
                 )
             if server_indicators:
-                diagnostics.append(
-                    "Manifest is accompanied by dedicated-server markers."
-                )
+                diagnostics.append("Manifest is accompanied by dedicated-server markers.")
                 return PackInspection(
-                    "curseforge_server_export",
-                    tuple(diagnostics),
-                    manifest_path,
-                    manifest,
-                    minecraft_version,
-                    loader_id,
-                    overrides_path,
+                    "curseforge_server_export", tuple(diagnostics), manifest_path, manifest,
+                    minecraft_version, loader_id, overrides_path,
                 )
-            diagnostics.append(
-                "Manifest is accepted as the authoritative client-modpack source for dedicated-server conversion."
-            )
+            diagnostics.append("Manifest is accepted as the authoritative client-modpack source for dedicated-server conversion.")
             return PackInspection(
-                "curseforge_modpack",
-                tuple(diagnostics),
-                manifest_path,
-                manifest,
-                minecraft_version,
-                loader_id,
-                overrides_path,
+                "curseforge_modpack", tuple(diagnostics), manifest_path, manifest,
+                minecraft_version, loader_id, overrides_path,
             )
 
         if startup_names or installer_names:
-            diagnostics.append(
-                "No CurseForge manifest found; recognized a prebuilt server distribution."
-            )
+            diagnostics.append("No CurseForge manifest found; recognized a prebuilt server distribution.")
             return PackInspection("prebuilt_server", tuple(diagnostics))
         diagnostics.append("No manifest or dedicated-server startup files were found.")
         return PackInspection("unsupported", tuple(diagnostics))
-
 
 def detect_pack_metadata(server_dir: Path):
     minecraft = ""
@@ -2739,26 +2097,16 @@ def detect_pack_metadata(server_dir: Path):
 
 def detect_server_directory(extract_dir: Path) -> Path:
     startup_names = {
-        "run.bat",
-        "run.sh",
-        "start.bat",
-        "start.sh",
-        "startserver.bat",
-        "startserver.sh",
-        "start-server.bat",
-        "server-start.bat",
-        "launch.bat",
-        "server.jar",
-        "forge-server.jar",
+        "run.bat", "run.sh", "start.bat", "start.sh", "startserver.bat",
+        "startserver.sh", "start-server.bat", "server-start.bat", "launch.bat",
+        "server.jar", "forge-server.jar",
     }
     for candidate in (extract_dir, *extract_dir.rglob("*")):
         if not candidate.is_dir():
             continue
         if any((candidate / name).is_file() for name in startup_names):
             return candidate
-        if any(candidate.glob("forge-*-server.jar")) or any(
-            candidate.glob("forge-*-universal.jar")
-        ):
+        if any(candidate.glob("forge-*-server.jar")) or any(candidate.glob("forge-*-universal.jar")):
             return candidate
         if any(candidate.glob("libraries/net/minecraftforge/forge/*/win_args.txt")):
             return candidate
@@ -2774,11 +2122,7 @@ def validate_server_pack(archive_path: Path) -> None:
         raise ValueError("Selected server pack is not a valid ZIP archive.") from exc
     for diagnostic in inspection.diagnostics:
         LOGGER.info("Server pack inspection: %s", diagnostic)
-    if inspection.kind not in {
-        "prebuilt_server",
-        "curseforge_server_export",
-        "curseforge_modpack",
-    }:
+    if inspection.kind not in {"prebuilt_server", "curseforge_server_export", "curseforge_modpack"}:
         if inspection.kind == "client_only_export":
             raise ValueError(
                 "This CurseForge archive appears to be a client-only modpack: it has no server launch files or server-specific metadata."
@@ -2802,9 +2146,7 @@ def _safe_mod_filename(value: str) -> str:
     filename = Path(value.replace("\\", "/")).name
     if not filename or filename in {".", ".."}:
         raise ValueError(f"CurseForge returned an invalid mod filename: {value!r}")
-    return "".join(
-        char if char.isalnum() or char in "._- ()" else "_" for char in filename
-    )
+    return "".join(char if char.isalnum() or char in "._- ()" else "_" for char in filename)
 
 
 def _sha1_file(path: Path) -> str:
@@ -2911,13 +2253,9 @@ def _copy_to_pending_assets(
     file_id: int,
 ) -> Path:
     if destination.is_symlink():
-        raise ValueError(
-            f"Refusing to store pending assets through a symbolic link: {destination}"
-        )
+        raise ValueError(f"Refusing to store pending assets through a symbolic link: {destination}")
     if destination.exists() and not destination.is_dir():
-        raise NotADirectoryError(
-            f"Pending asset location is not a directory: {destination}"
-        )
+        raise NotADirectoryError(f"Pending asset location is not a directory: {destination}")
     destination.mkdir(parents=True, exist_ok=True)
     target = destination / filename
     if target.exists():
@@ -2949,9 +2287,7 @@ def _write_pending_asset_report(
     if not report.get("pending_assets") and not has_unresolved_files:
         return
     if directory.is_symlink():
-        raise ValueError(
-            f"Refusing to write asset review report through a symbolic link: {directory}"
-        )
+        raise ValueError(f"Refusing to write asset review report through a symbolic link: {directory}")
     directory.mkdir(parents=True, exist_ok=True)
     report_path = directory / "mod_filter_report.json"
     if report_path.is_symlink():
@@ -2982,11 +2318,11 @@ def _download_curseforge_zip(
     source: str,
 ) -> tuple[tempfile.TemporaryDirectory, Path]:
     if not _is_official_curseforge_url(url):
-        raise ValueError(
-            "CurseForge ZIP downloads must use an approved official HTTPS source."
-        )
+        raise ValueError("CurseForge ZIP downloads must use an approved official HTTPS source.")
     temporary_parent = (
-        destination.parent if destination.name.casefold() == "mods" else destination
+        destination.parent
+        if destination.name.casefold() == "mods"
+        else destination
     )
     temporary_directory = tempfile.TemporaryDirectory(
         prefix=f".curseforge-{project_id}-{file_id}-",
@@ -3050,9 +2386,7 @@ def _download_curseforge_zip(
                 response.raise_for_status()
                 content_type = response.headers.get("Content-Type", "").casefold()
                 if "text/html" in content_type or "application/xhtml" in content_type:
-                    raise ValueError(
-                        "CurseForge returned an HTML page instead of a ZIP archive."
-                    )
+                    raise ValueError("CurseForge returned an HTML page instead of a ZIP archive.")
                 content_length = response.headers.get("Content-Length")
                 expected_response_size = (
                     int(content_length)
@@ -3065,10 +2399,7 @@ def _download_curseforge_zip(
                         if chunk:
                             output.write(chunk)
                             received += len(chunk)
-                if (
-                    expected_response_size is not None
-                    and received != expected_response_size
-                ):
+                if expected_response_size is not None and received != expected_response_size:
                     raise requests.ConnectionError(
                         f"Interrupted ZIP download: expected {expected_response_size} bytes, "
                         f"received {received}."
@@ -3097,9 +2428,7 @@ def _verification_summary(
         checks.append("SHA-256 verified")
     if expected_size is not None:
         checks.append("file size verified")
-    return (
-        ", ".join(checks) if checks else "unverified identity; archive integrity only"
-    )
+    return ", ".join(checks) if checks else "unverified identity; archive integrity only"
 
 
 def _resolve_zip_asset(
@@ -3170,14 +2499,7 @@ def _resolve_zip_asset(
                 source,
             )
             break
-        except (
-            requests.RequestException,
-            OSError,
-            RuntimeError,
-            TimeoutError,
-            ValueError,
-            zipfile.BadZipFile,
-        ) as exc:
+        except (requests.RequestException, OSError, RuntimeError, TimeoutError, ValueError, zipfile.BadZipFile) as exc:
             errors.append(f"{source} ZIP download failed: {exc}")
 
     if staged is None:
@@ -3210,41 +2532,23 @@ def _resolve_zip_asset(
                     download_manager,
                     "CurseForge file page",
                 )
-            except (
-                InterruptedError,
-                OSError,
-                RuntimeError,
-                TimeoutError,
-                ValueError,
-                zipfile.BadZipFile,
-            ) as exc:
+            except (InterruptedError, OSError, RuntimeError, TimeoutError, ValueError, zipfile.BadZipFile) as exc:
                 errors.append(f"browser-assisted ZIP download failed: {exc}")
 
     if staged is None:
-        reason = (
-            "; ".join(errors) or "No verified CurseForge download source was available."
-        )
-        is_known_resource = bool(
-            metadata_asset_kind and metadata_asset_kind[0] == "resource"
-        )
+        reason = "; ".join(errors) or "No verified CurseForge download source was available."
+        is_known_resource = bool(metadata_asset_kind and metadata_asset_kind[0] == "resource")
         entry = _record_mod_filter_event(
             filter_report,
             "pending_assets",
             filename,
             classification,
             "pending",
-            f"{reason} "
-            + (
-                f"Manual download page: {page_url}"
-                if page_url
-                else "No verified official file page is available."
-            ),
+            f"{reason} " + (f"Manual download page: {page_url}" if page_url else "No verified official file page is available."),
             project_id,
             file_id,
         )
-        entry["asset_type"] = (
-            "resource_pack" if is_known_resource else "unknown_archive"
-        )
+        entry["asset_type"] = "resource_pack" if is_known_resource else "unknown_archive"
         if is_known_resource:
             return None, "asset_pending"
         missing.append(
@@ -3258,10 +2562,7 @@ def _resolve_zip_asset(
         except ResourcePackError:
             pack_info = None
         if pack_info is not None and pack_info.is_shader_pack:
-            reason = (
-                pack_info.reason
-                or "Archive contents identify a client-side shader pack."
-            )
+            reason = pack_info.reason or "Archive contents identify a client-side shader pack."
             _record_mod_filter_event(
                 filter_report,
                 "skipped_shader_packs",
@@ -3289,24 +2590,20 @@ def _resolve_zip_asset(
                 project_id,
                 file_id,
             )
-            entry.update(
-                {
-                    "path": str(installed.info.path),
-                    "size_bytes": installed.info.size_bytes,
-                    "sha1": installed.info.sha1,
-                    "validation": _verification_summary(
-                        expected_sha1, expected_sha256, expected_size
-                    ),
-                }
-            )
+            entry.update({
+                "path": str(installed.info.path),
+                "size_bytes": installed.info.size_bytes,
+                "sha1": installed.info.sha1,
+                "validation": _verification_summary(
+                    expected_sha1, expected_sha256, expected_size
+                ),
+            })
             return None, "asset_installed"
 
         if _looks_like_java_archive(staged) and not (
             metadata_asset_kind and metadata_asset_kind[0] == "resource"
         ):
-            archive_details = _apply_known_mod_compatibility(
-                _inspect_mod_archive(staged), project_id=project_id, file_id=file_id
-            )
+            archive_details = _apply_known_mod_compatibility(_inspect_mod_archive(staged), project_id=project_id, file_id=file_id)
             classification, classification_reason = _merge_compatibility_signals(
                 classification, classification_reason, archive_details
             )
@@ -3321,54 +2618,28 @@ def _resolve_zip_asset(
             )
             if target_incompatibility:
                 event = _record_mod_filter_event(
-                    filter_report,
-                    "skipped_incompatible_files",
-                    filename,
-                    "INCOMPATIBLE",
-                    "skipped",
-                    target_incompatibility,
-                    project_id,
-                    file_id,
+                    filter_report, "skipped_incompatible_files", filename,
+                    "INCOMPATIBLE", "skipped", target_incompatibility, project_id, file_id,
                 )
-                _record_compatibility_decision(
-                    filter_report, event, archive_details, curseforge_metadata=metadata
-                )
+                _record_compatibility_decision(filter_report, event, archive_details, curseforge_metadata=metadata)
                 return None, "skipped_incompatible"
-            decision = (
-                "installed"
-                if classification in {"SERVER_REQUIRED", "BOTH_SIDES"}
-                else "skipped"
-            )
+            decision = "installed" if classification in {"SERVER_REQUIRED", "BOTH_SIDES"} else "skipped"
             if classification == "CLIENT_ONLY":
                 event = _record_mod_filter_event(
-                    filter_report,
-                    "skipped_client_only_mods",
-                    filename,
-                    classification,
-                    "skipped",
-                    classification_reason,
-                    project_id,
-                    file_id,
+                    filter_report, "skipped_client_only_mods", filename,
+                    classification, "skipped", classification_reason, project_id, file_id,
                 )
-                _record_compatibility_decision(
-                    filter_report, event, archive_details, curseforge_metadata=metadata
-                )
+                _record_compatibility_decision(filter_report, event, archive_details, curseforge_metadata=metadata)
                 return None, "skipped"
             if classification == "UNKNOWN":
                 event = _record_mod_filter_event(
-                    filter_report,
-                    "unknown_compatibility_files",
-                    filename,
-                    classification,
-                    "skipped",
+                    filter_report, "unknown_compatibility_files", filename,
+                    classification, "skipped",
                     "ZIP contains a Java archive, but dedicated-server compatibility is unknown; excluded pending review. "
                     + classification_reason,
-                    project_id,
-                    file_id,
+                    project_id, file_id,
                 )
-                _record_compatibility_decision(
-                    filter_report, event, archive_details, curseforge_metadata=metadata
-                )
+                _record_compatibility_decision(filter_report, event, archive_details, curseforge_metadata=metadata)
                 return None, "skipped_unknown"
 
             jar_filename = _safe_mod_filename(Path(filename).with_suffix(".jar").name)
@@ -3396,10 +2667,7 @@ def _resolve_zip_asset(
             finally:
                 temporary_jar.unlink(missing_ok=True)
 
-            reason = (
-                classification_reason
-                + " The downloaded ZIP is a Java archive and was stored as a JAR."
-            )
+            reason = classification_reason + " The downloaded ZIP is a Java archive and was stored as a JAR."
             if classification == "UNKNOWN":
                 unknown_reason = reason + " Included by the configured safe policy."
                 _record_mod_filter_event(
@@ -3422,9 +2690,7 @@ def _resolve_zip_asset(
                 project_id,
                 file_id,
             )
-            _record_compatibility_decision(
-                filter_report, entry, archive_details, curseforge_metadata=metadata
-            )
+            _record_compatibility_decision(filter_report, entry, archive_details, curseforge_metadata=metadata)
             entry["validation"] = _verification_summary(
                 expected_sha1, expected_sha256, expected_size
             )
@@ -3442,9 +2708,7 @@ def _resolve_zip_asset(
             project_id,
             file_id,
         )
-        is_known_resource = bool(
-            metadata_asset_kind and metadata_asset_kind[0] == "resource"
-        )
+        is_known_resource = bool(metadata_asset_kind and metadata_asset_kind[0] == "resource")
         reason = (
             "Archive is a valid ZIP, but its contents are neither a resource pack, shader pack, "
             "nor a structurally plausible Java archive."
@@ -3459,19 +2723,11 @@ def _resolve_zip_asset(
             project_id,
             file_id,
         )
-        entry.update(
-            {
-                "path": str(retained),
-                "asset_type": (
-                    "resource_pack_candidate"
-                    if is_known_resource
-                    else "unknown_archive"
-                ),
-                "validation": _verification_summary(
-                    expected_sha1, expected_sha256, expected_size
-                ),
-            }
-        )
+        entry.update({
+            "path": str(retained),
+            "asset_type": "resource_pack_candidate" if is_known_resource else "unknown_archive",
+            "validation": _verification_summary(expected_sha1, expected_sha256, expected_size),
+        })
         if not is_known_resource and classification != "CLIENT_ONLY":
             missing.append(
                 f"{project_label} ({filename}): unknown archive retained for review at '{retained}'."
@@ -3487,8 +2743,9 @@ def _is_official_curseforge_url(url: str) -> bool:
     parsed = urlparse(url)
     host = (parsed.hostname or "").casefold()
     official_hosts = ("curseforge.com", "forgecdn.net")
-    return parsed.scheme == "https" and any(
-        host == domain or host.endswith("." + domain) for domain in official_hosts
+    return (
+        parsed.scheme == "https"
+        and any(host == domain or host.endswith("." + domain) for domain in official_hosts)
     )
 
 
@@ -3542,12 +2799,9 @@ def _installed_forge_dependency_for_curseforge_project(
     aliases = {
         re.sub(r"[^a-z0-9]", "", str(value or "").casefold())
         for value in (
-            project_info.get("slug"),
-            project_info.get("name"),
-            project_info.get("title"),
-            dependency_name,
-            dependency.get("name"),
-            dependency.get("projectName"),
+            project_info.get("slug"), project_info.get("name"),
+            project_info.get("title"), dependency_name,
+            dependency.get("name"), dependency.get("projectName"),
             dependency.get("modName"),
         )
         if value
@@ -3561,8 +2815,9 @@ def _installed_forge_dependency_for_curseforge_project(
         and required.get("mandatory", True) is not False
         and str(required.get("side", "BOTH")).strip().upper() != "CLIENT"
         and required.get("modId")
-        and re.sub(r"[^a-z0-9]", "", str(required.get("modId", "")).casefold())
-        in aliases
+        and re.sub(
+            r"[^a-z0-9]", "", str(required.get("modId", "")).casefold()
+        ) in aliases
     }
     if not matching_ids:
         return {}
@@ -3571,7 +2826,11 @@ def _installed_forge_dependency_for_curseforge_project(
         if isinstance(provider_index, dict)
         else read_mod_metadata(mods_directory)[0]
     )
-    return {mod_id: installed[mod_id] for mod_id in matching_ids if mod_id in installed}
+    return {
+        mod_id: installed[mod_id]
+        for mod_id in matching_ids
+        if mod_id in installed
+    }
 
 
 _CURSEFORGE_PROJECT_MOD_ID_ALIASES = {
@@ -3580,24 +2839,14 @@ _CURSEFORGE_PROJECT_MOD_ID_ALIASES = {
 }
 
 
-def _project_artifact_aliases(
-    project_info: dict, dependency: dict, dependency_name: str | None = None
-) -> set[str]:
+def _project_artifact_aliases(project_info: dict, dependency: dict, dependency_name: str | None = None) -> set[str]:
     values = [
-        project_info.get("slug"),
-        project_info.get("name"),
-        project_info.get("title"),
-        dependency_name,
-        dependency.get("name"),
-        dependency.get("projectName"),
+        project_info.get("slug"), project_info.get("name"), project_info.get("title"),
+        dependency_name, dependency.get("name"), dependency.get("projectName"),
         dependency.get("modName"),
     ]
     try:
-        project_id = int(
-            project_info.get(
-                "id", dependency.get("modId", dependency.get("projectId", 0))
-            )
-        )
+        project_id = int(project_info.get("id", dependency.get("modId", dependency.get("projectId", 0))))
     except (TypeError, ValueError):
         project_id = 0
     values.extend(_CURSEFORGE_PROJECT_MOD_ID_ALIASES.get(project_id, set()))
@@ -3627,9 +2876,7 @@ def _embedded_jarjar_providers_for_project(
     aliases = _project_artifact_aliases(project_info, dependency, dependency_name)
     if not aliases:
         return [], []
-    required_ranges = [
-        str(value).strip() for value in (required_ranges or []) if str(value).strip()
-    ]
+    required_ranges = [str(value).strip() for value in (required_ranges or []) if str(value).strip()]
     matched, rejected = [], []
     libraries = (
         provider_index.get("jarjar_libraries", [])
@@ -3640,8 +2887,7 @@ def _embedded_jarjar_providers_for_project(
         artifact = str(library.get("artifact", "")).casefold()
         tokens = {
             re.sub(r"[^a-z0-9]", "", token)
-            for token in re.split(r"[-_.]+", artifact)
-            if token
+            for token in re.split(r"[-_.]+", artifact) if token
         }
         normalized_artifact = re.sub(r"[^a-z0-9]", "", artifact)
         if normalized_artifact:
@@ -3679,12 +2925,7 @@ def _embedded_jarjar_providers_for_project(
     return matched, rejected
 
 
-def _required_version_ranges_for_project(
-    parent_dependencies: list[dict] | None,
-    project_info: dict,
-    dependency: dict,
-    dependency_name: str | None = None,
-) -> list[str]:
+def _required_version_ranges_for_project(parent_dependencies: list[dict] | None, project_info: dict, dependency: dict, dependency_name: str | None = None) -> list[str]:
     if not parent_dependencies:
         return []
     aliases = _project_artifact_aliases(project_info, dependency, dependency_name)
@@ -3693,11 +2934,7 @@ def _required_version_ranges_for_project(
         if not isinstance(item, dict):
             continue
         mod_id = re.sub(r"[^a-z0-9]", "", str(item.get("modId", "")).casefold())
-        if (
-            mod_id in aliases
-            and item.get("mandatory", True) is not False
-            and str(item.get("side", "BOTH")).upper() != "CLIENT"
-        ):
+        if mod_id in aliases and item.get("mandatory", True) is not False and str(item.get("side", "BOTH")).upper() != "CLIENT":
             ranges.append(str(item.get("versionRange", "")).strip())
     return [value for value in ranges if value]
 
@@ -3730,17 +2967,13 @@ def _commit_mod_file(
             )
     candidate_mods, candidate_issues = read_mod_metadata(temporary_file)
     candidate_conflicts = [
-        issue
-        for issue in candidate_issues
+        issue for issue in candidate_issues
         if issue.get("type") in {"duplicate_mod_id", "jarjar_version_conflict"}
     ]
     if candidate_conflicts:
-        raise InstallationConflictError(
-            candidate_conflicts[0].get(
-                "detail",
-                "Candidate JAR contains conflicting mod or Jar-in-Jar metadata.",
-            )
-        )
+        raise InstallationConflictError(candidate_conflicts[0].get(
+            "detail", "Candidate JAR contains conflicting mod or Jar-in-Jar metadata."
+        ))
     if candidate_mods:
         # Dependency resolution may explicitly authorize replacing a mod whose
         # installed version failed a Forge version range. Only single-mod JARs
@@ -3764,8 +2997,7 @@ def _commit_mod_file(
                 provider.unlink()
                 LOGGER.info(
                     "Removed incompatible staged provider %s for explicitly authorized dependency replacement %s.",
-                    provider.name,
-                    candidate_id,
+                    provider.name, candidate_id,
                 )
         installed_mods, _ = read_mod_metadata(
             destination,
@@ -3773,11 +3005,8 @@ def _commit_mod_file(
         )
         for mod_id, candidate in candidate_mods.items():
             installed = next(
-                (
-                    details
-                    for installed_id, details in installed_mods.items()
-                    if str(installed_id).casefold() == str(mod_id).casefold()
-                ),
+                (details for installed_id, details in installed_mods.items()
+                 if str(installed_id).casefold() == str(mod_id).casefold()),
                 None,
             )
             if installed is None:
@@ -3822,11 +3051,9 @@ def _commit_mod_file(
     )
     if library_conflicts:
         first_conflict = library_conflicts[0]
-        raise InstallationConflictError(
-            first_conflict.get(
-                "detail", "Conflicting Jar-in-Jar library versions were detected."
-            )
-        )
+        raise InstallationConflictError(first_conflict.get(
+            "detail", "Conflicting Jar-in-Jar library versions were detected."
+        ))
     temporary_file.replace(target)
     return target
 
@@ -3842,9 +3069,7 @@ def _download_mod_file(
     expected_sha256: str = "",
     expected_size: int | None = None,
 ) -> Path:
-    temporary_file = (
-        destination / f".{project_id}-{file_id}-{uuid.uuid4().hex}.part.jar"
-    )
+    temporary_file = destination / f".{project_id}-{file_id}-{uuid.uuid4().hex}.part.jar"
     try:
         with client.get(url, stream=True, timeout=60) as response:
             response.raise_for_status()
@@ -3887,9 +3112,7 @@ def _copy_manual_mod_file(
 ) -> Path:
     if allow_generated_filename:
         browser_name = is_generated_browser_filename(source.name, project_id, file_id)
-        internal_cache_name = is_internal_cached_filename(
-            source.name, project_id, file_id
-        )
+        internal_cache_name = is_internal_cached_filename(source.name, project_id, file_id)
         if not (browser_name or internal_cache_name):
             raise ValueError(
                 f"Download staging filename '{source.name}' is not recognized for "
@@ -3903,9 +3126,7 @@ def _copy_manual_mod_file(
         source = validate_jar_archive(source)
     else:
         source = validate_jar_archive(source, filename)
-    temporary_file = (
-        destination / f".{project_id}-{file_id}-{uuid.uuid4().hex}.part.jar"
-    )
+    temporary_file = destination / f".{project_id}-{file_id}-{uuid.uuid4().hex}.part.jar"
     try:
         shutil.copy2(source, temporary_file)
         validate_jar_archive(temporary_file)
@@ -3940,9 +3161,9 @@ def _verified_curseforge_page_url(
 ) -> str:
     key = f"{project_id}:{file_id}"
     if (
-        project_id,
-        file_id,
-    ) in VERIFIED_CURSEFORGE_FILE_PAGES or key in verified_file_pages:
+        (project_id, file_id) in VERIFIED_CURSEFORGE_FILE_PAGES
+        or key in verified_file_pages
+    ):
         return curseforge_file_page_url(project_id, file_id, verified_file_pages)
 
     mod_metadata = file_metadata.get("mod", {})
@@ -4094,14 +3315,7 @@ def _compatible_dependency_file(
         loader_match = next(
             (
                 loader
-                for loader in (
-                    "neoforge",
-                    "forge",
-                    "fabric",
-                    "quilt",
-                    "cauldron",
-                    "liteloader",
-                )
+                for loader in ("neoforge", "forge", "fabric", "quilt", "cauldron", "liteloader")
                 if normalized == loader or normalized.startswith(loader + " ")
             ),
             None,
@@ -4114,10 +3328,7 @@ def _compatible_dependency_file(
             re.findall(r"(?<!\d)(\d+\.\d+(?:\.\d+)?)(?!\d)", normalized)
         )
 
-    if (
-        recognized_minecraft_versions
-        and minecraft_version not in recognized_minecraft_versions
-    ):
+    if recognized_minecraft_versions and minecraft_version not in recognized_minecraft_versions:
         return False
 
     loader_names = {
@@ -4129,11 +3340,7 @@ def _compatible_dependency_file(
         6: "neoforge",
     }
     expected_loader = loader_names.get(loader_type)
-    if (
-        recognized_loaders
-        and expected_loader
-        and expected_loader not in recognized_loaders
-    ):
+    if recognized_loaders and expected_loader and expected_loader not in recognized_loaders:
         return False
 
     file_loader = metadata.get("modLoaderType")
@@ -4158,7 +3365,9 @@ def _compatible_dependency_file(
             expected_loader in recognized_loaders
             if expected_loader
             else normalized_file_loader is not None
-        ) or (loader_type is not None and normalized_file_loader == loader_type)
+        ) or (
+            loader_type is not None and normalized_file_loader == loader_type
+        )
         if not minecraft_confirmed or not loader_confirmed:
             return False
     return True
@@ -4214,9 +3423,7 @@ def _list_curseforge_files(
         files.extend(item for item in data if isinstance(item, dict))
         index += len(data)
         pagination = payload.get("pagination", {}) if isinstance(payload, dict) else {}
-        raw_total = (
-            pagination.get("totalCount") if isinstance(pagination, dict) else None
-        )
+        raw_total = pagination.get("totalCount") if isinstance(pagination, dict) else None
         try:
             total = int(raw_total) if raw_total is not None else None
         except (TypeError, ValueError):
@@ -4273,32 +3480,24 @@ def _dependency_file_availability(files: list[dict]) -> dict:
             file_loader = None
         if file_loader in loader_names:
             loaders.add(loader_names[file_loader])
-        file_summaries.append(
-            {
-                "file_id": item.get("id"),
-                "filename": item.get("fileName"),
-                "minecraft_versions": sorted(
-                    {
-                        version
-                        for tag in tags
-                        for version in re.findall(
-                            r"(?<!\d)(\d+\.\d+(?:\.\d+)?)(?!\d)",
-                            tag.casefold(),
-                        )
-                    }
-                ),
-                "modloaders": sorted(
-                    {
-                        label
-                        for tag in tags
-                        for label in loader_names.values()
-                        if re.sub(r"[\s_-]+", " ", tag.strip().casefold()).startswith(
-                            label.casefold()
-                        )
-                    }
-                ),
-            }
-        )
+        file_summaries.append({
+            "file_id": item.get("id"),
+            "filename": item.get("fileName"),
+            "minecraft_versions": sorted({
+                version
+                for tag in tags
+                for version in re.findall(
+                    r"(?<!\d)(\d+\.\d+(?:\.\d+)?)(?!\d)",
+                    tag.casefold(),
+                )
+            }),
+            "modloaders": sorted({
+                label
+                for tag in tags
+                for label in loader_names.values()
+                if re.sub(r"[\s_-]+", " ", tag.strip().casefold()).startswith(label.casefold())
+            }),
+        })
     return {
         "file_count": len(files),
         "minecraft_versions": sorted(minecraft_versions),
@@ -4336,8 +3535,10 @@ def _find_compatible_curseforge_file(
     minecraft_version: str,
     loader_id: str,
     required_version_ranges: list[str] | None = None,
+    excluded_file_ids: set[int] | None = None,
 ) -> tuple[dict | None, dict]:
     loader_type = _curseforge_loader_type(loader_id)
+    excluded_file_ids = {int(value) for value in (excluded_file_ids or set()) if str(value).isdigit()}
     filtered_files = _list_curseforge_files(
         client,
         project_id,
@@ -4348,18 +3549,15 @@ def _find_compatible_curseforge_file(
     compatible = [
         item
         for item in filtered_files
-        if _compatible_dependency_file(
+        if int(item.get("id", -1)) not in excluded_file_ids
+        and _compatible_dependency_file(
             item,
             minecraft_version,
             loader_type,
         )
     ]
     if compatible:
-        ranges = [
-            str(value).strip()
-            for value in (required_version_ranges or [])
-            if str(value).strip()
-        ]
+        ranges = [str(value).strip() for value in (required_version_ranges or []) if str(value).strip()]
         if ranges:
             matched = []
             unknown_version = []
@@ -4367,24 +3565,17 @@ def _find_compatible_curseforge_file(
                 version = _curseforge_file_version(item, minecraft_version, "")
                 if version is None:
                     unknown_version.append(item)
-                elif all(
-                    version_satisfies(version, constraint) is True
-                    for constraint in ranges
-                ):
+                elif all(version_satisfies(version, constraint) is True for constraint in ranges):
                     matched.append(item)
-            selection_pool = matched or unknown_version
+            # A required version range cannot be proven by an unknown version.
+            # Exact CurseForge file metadata is applied later when the archive
+            # itself omits its version, so only verified matches belong here.
+            selection_pool = matched
             if selection_pool:
-                preferred_id = _PREFERRED_REQUIRED_DEPENDENCY_FILES.get(
-                    (
-                        project_id,
-                        minecraft_version,
-                        loader_id.split("-", 1)[0].casefold(),
-                    )
-                )
-                preferred = next(
-                    (item for item in selection_pool if item.get("id") == preferred_id),
-                    None,
-                )
+                preferred_id = _PREFERRED_REQUIRED_DEPENDENCY_FILES.get((
+                    project_id, minecraft_version, loader_id.split("-", 1)[0].casefold()
+                ))
+                preferred = next((item for item in selection_pool if item.get("id") == preferred_id), None)
                 candidate = preferred or _best_curseforge_file(selection_pool)
                 return candidate, _dependency_file_availability(filtered_files)
             return None, _dependency_file_availability(filtered_files)
@@ -4395,18 +3586,15 @@ def _find_compatible_curseforge_file(
     compatible = [
         item
         for item in all_files
-        if _compatible_dependency_file(
+        if int(item.get("id", -1)) not in excluded_file_ids
+        and _compatible_dependency_file(
             item,
             minecraft_version,
             loader_type,
             require_explicit_compatibility=True,
         )
     ]
-    ranges = [
-        str(value).strip()
-        for value in (required_version_ranges or [])
-        if str(value).strip()
-    ]
+    ranges = [str(value).strip() for value in (required_version_ranges or []) if str(value).strip()]
     if ranges:
         matched = []
         unknown_version = []
@@ -4414,20 +3602,14 @@ def _find_compatible_curseforge_file(
             version = _curseforge_file_version(item, minecraft_version, "")
             if version is None:
                 unknown_version.append(item)
-            elif all(
-                version_satisfies(version, constraint) is True for constraint in ranges
-            ):
+            elif all(version_satisfies(version, constraint) is True for constraint in ranges):
                 matched.append(item)
-        compatible = matched or unknown_version
-    preferred_id = _PREFERRED_REQUIRED_DEPENDENCY_FILES.get(
-        (project_id, minecraft_version, loader_id.split("-", 1)[0].casefold())
-    )
-    preferred = next(
-        (item for item in compatible if item.get("id") == preferred_id), None
-    )
-    return preferred or _best_curseforge_file(
-        compatible
-    ), _dependency_file_availability(all_files)
+        compatible = matched
+    preferred_id = _PREFERRED_REQUIRED_DEPENDENCY_FILES.get((
+        project_id, minecraft_version, loader_id.split("-", 1)[0].casefold()
+    ))
+    preferred = next((item for item in compatible if item.get("id") == preferred_id), None)
+    return preferred or _best_curseforge_file(compatible), _dependency_file_availability(all_files)
 
 
 def _search_curseforge_projects(
@@ -4466,7 +3648,9 @@ def _search_curseforge_projects(
         if not data:
             break
         page_key = tuple(
-            str(item.get("id") or item) for item in data if isinstance(item, dict)
+            str(item.get("id") or item)
+            for item in data
+            if isinstance(item, dict)
         )
         if page_key and page_key in seen_pages:
             raise ValueError(
@@ -4477,9 +3661,7 @@ def _search_curseforge_projects(
         projects.extend(item for item in data if isinstance(item, dict))
         index += len(data)
         pagination = payload.get("pagination", {}) if isinstance(payload, dict) else {}
-        raw_total = (
-            pagination.get("totalCount") if isinstance(pagination, dict) else None
-        )
+        raw_total = pagination.get("totalCount") if isinstance(pagination, dict) else None
         try:
             total = int(raw_total) if raw_total is not None else None
         except (TypeError, ValueError):
@@ -4502,7 +3684,7 @@ def _detect_dependency_cycles(edges: list[dict]) -> list[list[str]]:
 
     def visit(node: str):
         if node in active:
-            cycle = active[active.index(node) :] + [node]
+            cycle = active[active.index(node):] + [node]
             body = cycle[:-1]
             rotations = [
                 tuple(body[offset:] + body[:offset] + [body[offset]])
@@ -4554,17 +3736,15 @@ def resolve_curseforge_mods(
         raise ValueError("CurseForge manifest 'files' must be a list.")
     destination.mkdir(parents=True, exist_ok=True)
     asset_root = (
-        destination.parent if destination.name.casefold() == "mods" else destination
+        destination.parent
+        if destination.name.casefold() == "mods"
+        else destination
     )
-    resource_pack_library = (
-        Path(resource_pack_library)
-        if resource_pack_library
-        else (asset_root / "resource-pack-library")
+    resource_pack_library = Path(resource_pack_library) if resource_pack_library else (
+        asset_root / "resource-pack-library"
     )
-    pending_asset_directory = (
-        Path(pending_asset_directory)
-        if pending_asset_directory
-        else (asset_root / "pending-assets")
+    pending_asset_directory = Path(pending_asset_directory) if pending_asset_directory else (
+        asset_root / "pending-assets"
     )
     client = session or requests.Session()
     missing: list[str] = []
@@ -4572,29 +3752,20 @@ def resolve_curseforge_mods(
     if direct_download_urls is None:
         direct_download_urls = {}
     elif not isinstance(direct_download_urls, dict):
-        raise ValueError(
-            "Configured CurseForge direct download URLs must be a project:file-to-URL object."
-        )
+        raise ValueError("Configured CurseForge direct download URLs must be a project:file-to-URL object.")
     if verified_file_pages is None:
         verified_file_pages = {}
     elif not isinstance(verified_file_pages, dict):
-        raise ValueError(
-            "Verified CurseForge file pages must be a project:file-to-URL object."
-        )
+        raise ValueError("Verified CurseForge file pages must be a project:file-to-URL object.")
     if compatibility_overrides is None:
         compatibility_overrides = {}
     elif not isinstance(compatibility_overrides, dict):
         raise ValueError("Mod compatibility overrides must be an object.")
     for key, value in compatibility_overrides.items():
         if not isinstance(key, str) or not isinstance(value, str):
-            raise ValueError(
-                "Mod compatibility overrides must map string IDs or paths to string policies."
-            )
+            raise ValueError("Mod compatibility overrides must map string IDs or paths to string policies.")
         normalized = value.strip().upper()
-        normalized = {
-            "SERVER_ONLY": "SERVER_REQUIRED",
-            "CLIENT_AND_SERVER": "BOTH_SIDES",
-        }.get(normalized, normalized)
+        normalized = {"SERVER_ONLY": "SERVER_REQUIRED", "CLIENT_AND_SERVER": "BOTH_SIDES"}.get(normalized, normalized)
         if normalized not in MOD_CLASSIFICATIONS and normalized != "EXCLUDE":
             raise ValueError(
                 f"Unsupported mod compatibility override '{value}' for '{key}'."
@@ -4607,26 +3778,16 @@ def resolve_curseforge_mods(
         if isinstance(minecraft_metadata, dict)
         else ""
     )
-    loaders = (
-        minecraft_metadata.get("modLoaders", [])
-        if isinstance(minecraft_metadata, dict)
-        else []
-    )
-    primary_loader = (
-        next(
-            (
-                entry
-                for entry in loaders
-                if isinstance(entry, dict) and entry.get("primary") is True
-            ),
-            next((entry for entry in loaders if isinstance(entry, dict)), {}),
-        )
-        if isinstance(loaders, list)
-        else {}
-    )
-    loader_id = (
-        str(primary_loader.get("id", "")) if isinstance(primary_loader, dict) else ""
-    )
+    loaders = minecraft_metadata.get("modLoaders", []) if isinstance(minecraft_metadata, dict) else []
+    primary_loader = next(
+        (
+            entry
+            for entry in loaders
+            if isinstance(entry, dict) and entry.get("primary") is True
+        ),
+        next((entry for entry in loaders if isinstance(entry, dict)), {}),
+    ) if isinstance(loaders, list) else {}
+    loader_id = str(primary_loader.get("id", "")) if isinstance(primary_loader, dict) else ""
     pending_items = deque((item, None) for item in files)
     queued_file_ids = {
         (item.get("projectID"), item.get("fileID"))
@@ -4665,8 +3826,7 @@ def resolve_curseforge_mods(
     provider_index_cache: dict | None = None
     inspection_cache_root = (
         Path(download_manager.download_dir) / ".barkly-cache"
-        if download_manager is not None
-        and getattr(download_manager, "download_dir", None)
+        if download_manager is not None and getattr(download_manager, "download_dir", None)
         else Path.home() / ".barkly-server-installer" / ".barkly-cache"
     )
     inspection_cache = InspectionEvidenceCache(
@@ -4706,18 +3866,16 @@ def resolve_curseforge_mods(
             f"{relation.capitalize()} dependency '{dependency_name}' "
             f"(project {project_id}): {detail}"
         )
-        filter_report["dependency_issues"].append(
-            {
-                "parent": parent_key,
-                "project_id": project_id,
-                "file_id": file_id,
-                "dependency_name": dependency_name,
-                "relation": relation,
-                "status": status,
-                "detail": detail,
-                **({"availability": availability} if availability is not None else {}),
-            }
-        )
+        filter_report["dependency_issues"].append({
+            "parent": parent_key,
+            "project_id": project_id,
+            "file_id": file_id,
+            "dependency_name": dependency_name,
+            "relation": relation,
+            "status": status,
+            "detail": detail,
+            **({"availability": availability} if availability is not None else {}),
+        })
         missing.append(
             f"{parent_key} requires an unresolved dependency: {report_detail}"
         )
@@ -4743,12 +3901,10 @@ def resolve_curseforge_mods(
             try:
                 project = _curseforge_project_metadata(client, project_id, api_key)
             except (requests.RequestException, ValueError, KeyError) as exc:
-                filter_report["metadata_warnings"].append(
-                    {
-                        "project_id": project_id,
-                        "detail": f"Could not retrieve dependency project name: {exc}",
-                    }
-                )
+                filter_report["metadata_warnings"].append({
+                    "project_id": project_id,
+                    "detail": f"Could not retrieve dependency project name: {exc}",
+                })
                 return f"project {project_id}"
             project_metadata_cache[project_id] = project
         name = project.get("name") or project.get("title")
@@ -4772,9 +3928,7 @@ def resolve_curseforge_mods(
                 item = dict(dependency)
                 item.setdefault("modId", item.get("mod_id", ""))
                 item.setdefault("versionRange", item.get("version_range", ""))
-                item.setdefault(
-                    "mandatory", item.get("relation", "required") == "required"
-                )
+                item.setdefault("mandatory", item.get("relation", "required") == "required")
                 item.setdefault("side", item.get("side", "BOTH"))
                 dependencies.append(item)
             parent_forge_dependencies_cache[cache_key] = dependencies
@@ -4783,18 +3937,11 @@ def resolve_curseforge_mods(
         if any(issue.get("file") == parent_archive.name for issue in issues):
             parent_forge_dependencies_cache[cache_key] = None
             return None
-        parent_mods = [
-            mod for mod in installed.values() if mod.get("file") == parent_archive.name
-        ]
+        parent_mods = [mod for mod in installed.values() if mod.get("file") == parent_archive.name]
         if not parent_mods:
             parent_forge_dependencies_cache[cache_key] = None
             return None
-        dependencies = [
-            dependency
-            for mod in parent_mods
-            for dependency in mod.get("dependencies", [])
-            if isinstance(dependency, dict)
-        ]
+        dependencies = [dependency for mod in parent_mods for dependency in mod.get("dependencies", []) if isinstance(dependency, dict)]
         parent_forge_dependencies_cache[cache_key] = dependencies
         return dependencies
 
@@ -4825,16 +3972,15 @@ def resolve_curseforge_mods(
             return None
 
         matching = [
-            item
-            for item in declared_dependencies
-            if re.sub(r"[^a-z0-9]", "", str(item.get("modId", "")).casefold())
-            in aliases
+            item for item in declared_dependencies
+            if re.sub(r"[^a-z0-9]", "", str(item.get("modId", "")).casefold()) in aliases
         ]
         if not matching:
             return False
 
         required_matches = [
-            item for item in matching if item.get("mandatory", True) is not False
+            item for item in matching
+            if item.get("mandatory", True) is not False
         ]
         if not required_matches:
             return False
@@ -4862,22 +4008,18 @@ def resolve_curseforge_mods(
                 if normalized:
                     aliases.add(normalized)
                     for suffix in ("library", "lib", "api", "mod"):
-                        if normalized.endswith(suffix) and len(normalized) > len(
-                            suffix
-                        ):
-                            aliases.add(normalized[: -len(suffix)])
+                        if normalized.endswith(suffix) and len(normalized) > len(suffix):
+                            aliases.add(normalized[:-len(suffix)])
             return aliases
 
-        target_ids = normalized_aliases(
-            (
-                project.get("slug"),
-                project.get("name"),
-                project.get("title"),
-                dependency.get("name"),
-                dependency.get("projectName"),
-                dependency.get("modName"),
-            )
-        )
+        target_ids = normalized_aliases((
+            project.get("slug"),
+            project.get("name"),
+            project.get("title"),
+            dependency.get("name"),
+            dependency.get("projectName"),
+            dependency.get("modName"),
+        ))
         target_ids.discard("")
         if not target_ids:
             return None
@@ -4941,21 +4083,17 @@ def resolve_curseforge_mods(
         )
         dependencies = file_metadata.get("dependencies", [])
         if not isinstance(dependencies, list):
-            filter_report["metadata_warnings"].append(
-                {
-                    "project_file": parent_key,
-                    "detail": "CurseForge dependency metadata is not a list.",
-                }
-            )
+            filter_report["metadata_warnings"].append({
+                "project_file": parent_key,
+                "detail": "CurseForge dependency metadata is not a list.",
+            })
             return
         for dependency in dependencies:
             if not isinstance(dependency, dict):
-                filter_report["metadata_warnings"].append(
-                    {
-                        "project_file": parent_key,
-                        "detail": "Ignored malformed CurseForge dependency metadata.",
-                    }
-                )
+                filter_report["metadata_warnings"].append({
+                    "project_file": parent_key,
+                    "detail": "Ignored malformed CurseForge dependency metadata.",
+                })
                 continue
             relation = _dependency_relation(dependency)
             raw_project_id = dependency.get("modId", dependency.get("projectId"))
@@ -4994,23 +4132,19 @@ def resolve_curseforge_mods(
                 if dependency_project_id is not None
                 else "unknown"
             )
-            dependency_edges.append(
-                {
-                    "from": parent_key,
-                    "to": target_key,
-                    "relation": relation,
-                }
-            )
+            dependency_edges.append({
+                "from": parent_key,
+                "to": target_key,
+                "relation": relation,
+            })
             if relation == "optional":
-                filter_report["optional_dependencies"].append(
-                    {
-                        "parent": parent_key,
-                        "project_id": dependency_project_id,
-                        "file_id": dependency_file_id,
-                        "relation": relation,
-                        "status": "not_installed_unless_in_manifest",
-                    }
-                )
+                filter_report["optional_dependencies"].append({
+                    "parent": parent_key,
+                    "project_id": dependency_project_id,
+                    "file_id": dependency_file_id,
+                    "relation": relation,
+                    "status": "not_installed_unless_in_manifest",
+                })
                 LOGGER.info(
                     "Skipping optional CurseForge dependency: parent_mod=%s parent=%s dependency_project_id=%s file_id=%s relationship=optional; not downloaded unless explicitly present in the manifest.",
                     parent_mod,
@@ -5020,14 +4154,12 @@ def resolve_curseforge_mods(
                 )
                 continue
             if relation != "required":
-                filter_report["dependency_issues"].append(
-                    {
-                        "parent": parent_key,
-                        "project_id": dependency_project_id,
-                        "file_id": dependency_file_id,
-                        "detail": f"Dependency relation '{relation}' was not automatically installed.",
-                    }
-                )
+                filter_report["dependency_issues"].append({
+                    "parent": parent_key,
+                    "project_id": dependency_project_id,
+                    "file_id": dependency_file_id,
+                    "detail": f"Dependency relation '{relation}' was not automatically installed.",
+                })
                 continue
             if dependency_project_id is None or dependency_project_id < 1:
                 record_dependency_issue(
@@ -5048,26 +4180,21 @@ def resolve_curseforge_mods(
                     )
                 except (requests.RequestException, ValueError, KeyError) as exc:
                     project_info_for_side = {}
-                    filter_report["metadata_warnings"].append(
-                        {
-                            "project_id": dependency_project_id,
-                            "detail": (
-                                "Could not retrieve dependency project identity while checking "
-                                f"the parent JAR's dependency side: {exc}"
-                            ),
-                        }
-                    )
+                    filter_report["metadata_warnings"].append({
+                        "project_id": dependency_project_id,
+                        "detail": (
+                            "Could not retrieve dependency project identity while checking "
+                            f"the parent JAR's dependency side: {exc}"
+                        ),
+                    })
                 project_metadata_cache[dependency_project_id] = project_info_for_side
 
             if dependency_name is None:
-                dependency_name = (
-                    str(
-                        project_info_for_side.get("name")
-                        or project_info_for_side.get("title")
-                        or ""
-                    ).strip()
-                    or None
-                )
+                dependency_name = str(
+                    project_info_for_side.get("name")
+                    or project_info_for_side.get("title")
+                    or ""
+                ).strip() or None
 
             # CurseForge relation type alone does not carry physical-side
             # semantics. If the exact parent Forge metadata explicitly says
@@ -5077,31 +4204,25 @@ def resolve_curseforge_mods(
                 parent_archive, project_info_for_side, dependency
             )
             if client_only_edge is True:
-                dependency_edges[-1].update(
-                    {
-                        "resolution": "client_only_dependency_edge",
-                        "status": "skipped",
-                        "sources": ["curseforge_file_metadata", "forge_mods_toml"],
-                    }
-                )
-                filter_report.setdefault("client_only_dependencies", []).append(
-                    {
-                        "parent": parent_key,
-                        "project_id": dependency_project_id,
-                        "file_id": dependency_file_id,
-                        "dependency_name": dependency_name,
-                        "status": "not_installed_on_dedicated_server",
-                        "reason": (
-                            "The exact parent JAR declares this dependency with side=CLIENT; "
-                            "the dependency is not required by the dedicated server."
-                        ),
-                    }
-                )
+                dependency_edges[-1].update({
+                    "resolution": "client_only_dependency_edge",
+                    "status": "skipped",
+                    "sources": ["curseforge_file_metadata", "forge_mods_toml"],
+                })
+                filter_report.setdefault("client_only_dependencies", []).append({
+                    "parent": parent_key,
+                    "project_id": dependency_project_id,
+                    "file_id": dependency_file_id,
+                    "dependency_name": dependency_name,
+                    "status": "not_installed_on_dedicated_server",
+                    "reason": (
+                        "The exact parent JAR declares this dependency with side=CLIENT; "
+                        "the dependency is not required by the dedicated server."
+                    ),
+                })
                 LOGGER.info(
                     "Skipping client-only dependency edge: parent=%s dependency_project_id=%s file_id=%s",
-                    parent_key,
-                    dependency_project_id,
-                    dependency_file_id,
+                    parent_key, dependency_project_id, dependency_file_id,
                 )
                 continue
 
@@ -5122,23 +4243,18 @@ def resolve_curseforge_mods(
                         )
                     except (requests.RequestException, ValueError, KeyError) as exc:
                         project_info = {}
-                        filter_report["metadata_warnings"].append(
-                            {
-                                "project_id": dependency_project_id,
-                                "detail": (
-                                    "Could not retrieve project identity while reconciling "
-                                    f"the selected JAR dependency metadata: {exc}"
-                                ),
-                            }
-                        )
+                        filter_report["metadata_warnings"].append({
+                            "project_id": dependency_project_id,
+                            "detail": (
+                                "Could not retrieve project identity while reconciling "
+                                f"the selected JAR dependency metadata: {exc}"
+                            ),
+                        })
                     project_metadata_cache[dependency_project_id] = project_info
                 if dependency_name is None:
-                    dependency_name = (
-                        str(
-                            project_info.get("name") or project_info.get("title") or ""
-                        ).strip()
-                        or None
-                    )
+                    dependency_name = str(
+                        project_info.get("name") or project_info.get("title") or ""
+                    ).strip() or None
 
                 selected_file_requirement = selected_file_requires_dependency(
                     parent_archive, project_info, dependency
@@ -5150,104 +4266,72 @@ def resolve_curseforge_mods(
                     # range before classifying the CurseForge edge as stale.
                     if provider_index_cache is None:
                         provider_index_cache = build_provider_index(destination)
-                    embedded_matches, embedded_rejections = (
-                        _embedded_jarjar_providers_for_project(
-                            destination,
-                            project_info,
-                            dependency,
-                            dependency_name,
-                            [],
-                            provider_index_cache,
-                        )
+                    embedded_matches, embedded_rejections = _embedded_jarjar_providers_for_project(
+                        destination, project_info, dependency, dependency_name,
+                        [], provider_index_cache,
                     )
                     if embedded_matches:
                         provider = embedded_matches[0]
-                        dependency_edges[-1].update(
-                            {
-                                "resolution": "embedded_provider_found",
-                                "status": "already_installed",
-                                "sources": [
-                                    "curseforge_file_metadata",
-                                    "jarjar_metadata",
-                                ],
-                                **provider,
-                                "version_satisfied": True,
-                            }
-                        )
-                        filter_report.setdefault(
-                            "embedded_dependency_providers", []
-                        ).append(
-                            {
-                                "parent": parent_key,
-                                "dependency_project_id": dependency_project_id,
-                                "dependency_file_id": dependency_file_id,
-                                **provider,
-                                "status": "satisfied",
-                                "reason": (
-                                    "The selected JAR already bundles a matching Jar-in-Jar "
-                                    "artifact whose declared version satisfies its JarJar range."
-                                ),
-                            }
-                        )
+                        dependency_edges[-1].update({
+                            "resolution": "embedded_provider_found",
+                            "status": "already_installed",
+                            "sources": ["curseforge_file_metadata", "jarjar_metadata"],
+                            **provider,
+                            "version_satisfied": True,
+                        })
+                        filter_report.setdefault("embedded_dependency_providers", []).append({
+                            "parent": parent_key,
+                            "dependency_project_id": dependency_project_id,
+                            "dependency_file_id": dependency_file_id,
+                            **provider,
+                            "status": "satisfied",
+                            "reason": (
+                                "The selected JAR already bundles a matching Jar-in-Jar "
+                                "artifact whose declared version satisfies its JarJar range."
+                            ),
+                        })
                         continue
                     if embedded_rejections:
                         rejection = embedded_rejections[0]
-                        dependency_edges[-1].update(
-                            {
-                                "resolution": "embedded_provider_version_conflict",
-                                "status": "version_conflict",
-                                "sources": [
-                                    "curseforge_file_metadata",
-                                    "jarjar_metadata",
-                                ],
-                                **rejection,
-                                "version_satisfied": False,
-                            }
-                        )
+                        dependency_edges[-1].update({
+                            "resolution": "embedded_provider_version_conflict",
+                            "status": "version_conflict",
+                            "sources": ["curseforge_file_metadata", "jarjar_metadata"],
+                            **rejection,
+                            "version_satisfied": False,
+                        })
                         record_dependency_issue(
-                            parent_key,
-                            dependency_project_id,
-                            dependency_file_id,
+                            parent_key, dependency_project_id, dependency_file_id,
                             "A matching embedded Jar-in-Jar provider exists but is incompatible: "
                             + rejection["reason"],
-                            dependency_name=dependency_name,
-                            status="version_conflict",
+                            dependency_name=dependency_name, status="version_conflict",
                         )
                         continue
                     declared = parent_forge_dependencies(parent_archive) or []
                     normalized_targets = {
                         re.sub(r"[^a-z0-9]", "", str(value).casefold())
                         for value in (
-                            project_info.get("slug"),
-                            project_info.get("name"),
-                            project_info.get("title"),
-                            dependency_name,
-                        )
-                        if value
+                            project_info.get("slug"), project_info.get("name"),
+                            project_info.get("title"), dependency_name,
+                        ) if value
                     }
                     declared_ids = [
-                        str(entry.get("modId", ""))
-                        for entry in declared
+                        str(entry.get("modId", "")) for entry in declared
                         if isinstance(entry, dict)
                     ]
                     edge = dependency_edges[-1]
-                    edge.update(
-                        {
-                            "resolution": "not_required_by_selected_file",
-                            "status": "metadata_disagreement",
-                            "sources": [
-                                "curseforge_file_metadata",
-                                "jar_mods_toml",
-                                "jarjar_metadata",
-                            ],
-                        }
-                    )
+                    edge.update({
+                        "resolution": "not_required_by_selected_file",
+                        "status": "metadata_disagreement",
+                        "sources": [
+                            "curseforge_file_metadata", "jar_mods_toml", "jarjar_metadata"
+                        ],
+                    })
                     discrepancy = {
                         "parent": parent_key,
                         "dependency_project_id": dependency_project_id,
                         "dependency_file_id": dependency_file_id,
-                        "dependency_name": dependency_name
-                        or f"project {dependency_project_id}",
+                        "dependency_name": dependency_name or f"project {dependency_project_id}",
                         "curseforge_metadata": {
                             "source": "curseforge_file_metadata",
                             "relation": relation,
@@ -5263,13 +4347,9 @@ def resolve_curseforge_mods(
                                 "source": "META-INF/jarjar/metadata.json",
                                 "matching_provider_found": False,
                                 "matching_provider_rejected": False,
-                                "embedded_artifacts_inspected": (
-                                    len(
-                                        provider_index_cache.get("jarjar_libraries", [])
-                                    )
-                                    if isinstance(provider_index_cache, dict)
-                                    else 0
-                                ),
+                                "embedded_artifacts_inspected": len(
+                                    provider_index_cache.get("jarjar_libraries", [])
+                                ) if isinstance(provider_index_cache, dict) else 0,
                             },
                         },
                         "status": "ignored_not_declared_by_selected_file",
@@ -5280,16 +4360,14 @@ def resolve_curseforge_mods(
                             "mandatory non-client dependency declaration."
                         ),
                     }
-                    filter_report.setdefault(
-                        "dependency_metadata_discrepancies", []
-                    ).append(discrepancy)
+                    filter_report.setdefault("dependency_metadata_discrepancies", []).append(
+                        discrepancy
+                    )
                     LOGGER.warning(
                         "Ignoring stale/mismatched CurseForge dependency relation: "
                         "parent=%s dependency_project=%s (%s); selected JAR declares "
                         "no matching required Forge dependency.",
-                        parent_key,
-                        dependency_project_id,
-                        dependency_name or "unknown",
+                        parent_key, dependency_project_id, dependency_name or "unknown",
                     )
                     continue
 
@@ -5304,9 +4382,9 @@ def resolve_curseforge_mods(
             )
             if pinned_file_ids:
                 selected_manifest_file_id = sorted(pinned_file_ids)[0]
-                dependency_edges[-1][
-                    "to"
-                ] = f"{dependency_project_id}:{selected_manifest_file_id}"
+                dependency_edges[-1]["to"] = (
+                    f"{dependency_project_id}:{selected_manifest_file_id}"
+                )
                 dependency_edges[-1]["resolution"] = "manifest_selected_file"
                 dependency_edges[-1]["status"] = "already_installed"
                 LOGGER.info(
@@ -5341,26 +4419,18 @@ def resolve_curseforge_mods(
                         )
                     except (requests.RequestException, ValueError, KeyError) as exc:
                         project_info = {}
-                        filter_report["metadata_warnings"].append(
-                            {
-                                "project_id": dependency_project_id,
-                                "detail": f"Could not retrieve dependency project metadata before file selection: {exc}",
-                            }
-                        )
+                        filter_report["metadata_warnings"].append({
+                            "project_id": dependency_project_id,
+                            "detail": f"Could not retrieve dependency project metadata before file selection: {exc}",
+                        })
                     project_metadata_cache[dependency_project_id] = project_info
-                dependency_name = (
-                    dependency_name
-                    or str(
-                        project_info.get("name") or project_info.get("title") or ""
-                    ).strip()
-                    or None
-                )
+                dependency_name = dependency_name or str(
+                    project_info.get("name") or project_info.get("title") or ""
+                ).strip() or None
                 parent_archive = parent_archive_by_key.get(parent_key)
                 required_version_ranges = _required_version_ranges_for_project(
                     parent_forge_dependencies(parent_archive),
-                    project_info,
-                    dependency,
-                    dependency_name,
+                    project_info, dependency, dependency_name,
                 )
                 try:
                     candidate, availability = _find_compatible_curseforge_file(
@@ -5401,11 +4471,7 @@ def resolve_curseforge_mods(
                         None,
                         f"No compatible {loader_id or 'unknown loader'} file is available "
                         f"for Minecraft {minecraft_version}"
-                        + (
-                            f" satisfying required version range(s) {', '.join(required_version_ranges)}"
-                            if required_version_ranges
-                            else ""
-                        )
+                        + (f" satisfying required version range(s) {', '.join(required_version_ranges)}" if required_version_ranges else "")
                         + ". Published files advertise "
                         f"Minecraft versions [{versions_text}] and modloaders [{loaders_text}].",
                         dependency_name=dependency_name,
@@ -5429,9 +4495,7 @@ def resolve_curseforge_mods(
                         status="lookup_failed",
                     )
                     continue
-                file_metadata_cache[(dependency_project_id, dependency_file_id)] = (
-                    candidate
-                )
+                file_metadata_cache[(dependency_project_id, dependency_file_id)] = candidate
                 target_key = f"{dependency_project_id}:{dependency_file_id}"
                 dependency_edges[-1]["to"] = target_key
             log_dependency_edge(
@@ -5477,18 +4541,16 @@ def resolve_curseforge_mods(
                 continue
             if identity not in queued_file_ids:
                 queued_file_ids.add(identity)
-                pending_items.append(
-                    (
-                        {
-                            "projectID": dependency_project_id,
-                            "fileID": dependency_file_id,
-                            "required": True,
-                            "_dependency_metadata": dict(dependency),
-                            "_dependency_name": dependency_name,
-                        },
-                        parent_key,
-                    )
-                )
+                pending_items.append((
+                    {
+                        "projectID": dependency_project_id,
+                        "fileID": dependency_file_id,
+                        "required": True,
+                        "_dependency_metadata": dict(dependency),
+                        "_dependency_name": dependency_name,
+                    },
+                    parent_key,
+                ))
 
     owns_session = session is None
     try:
@@ -5497,34 +4559,22 @@ def resolve_curseforge_mods(
             if not isinstance(item, dict):
                 raise ValueError("CurseForge manifest contains a malformed file entry.")
             if item.get("required", True) is False:
-                LOGGER.info(
-                    "Skipping optional CurseForge project %s.",
-                    item.get("projectID", "(unknown)"),
-                )
+                LOGGER.info("Skipping optional CurseForge project %s.", item.get("projectID", "(unknown)"))
                 _record_mod_filter_event(
                     filter_report,
                     "unknown_compatibility_files",
-                    str(
-                        item.get("fileName")
-                        or f"project-{item.get('projectID', 'unknown')}-file-{item.get('fileID', 'unknown')}"
-                    ),
+                    str(item.get("fileName") or f"project-{item.get('projectID', 'unknown')}-file-{item.get('fileID', 'unknown')}"),
                     "UNKNOWN",
                     "skipped",
                     "The CurseForge manifest marks this file optional.",
-                    (
-                        item.get("projectID")
-                        if isinstance(item.get("projectID"), int)
-                        else None
-                    ),
+                    item.get("projectID") if isinstance(item.get("projectID"), int) else None,
                     item.get("fileID") if isinstance(item.get("fileID"), int) else None,
                 )
                 continue
             project_id = item.get("projectID")
             file_id = item.get("fileID")
             if not isinstance(project_id, int) or not isinstance(file_id, int):
-                raise ValueError(
-                    "CurseForge manifest contains a file without numeric projectID/fileID."
-                )
+                raise ValueError("CurseForge manifest contains a file without numeric projectID/fileID.")
             label = f"project {project_id}, file {file_id}"
             status_key = f"{project_id}:{file_id}"
             identity = (project_id, file_id)
@@ -5537,9 +4587,7 @@ def resolve_curseforge_mods(
                     "id": status_key,
                     "project_id": project_id,
                     "file_id": file_id,
-                    "kind": (
-                        "manifest" if dependency_of is None else "required_dependency"
-                    ),
+                    "kind": "manifest" if dependency_of is None else "required_dependency",
                     "status": "resolving",
                     "required_by": [],
                 }
@@ -5560,95 +4608,57 @@ def resolve_curseforge_mods(
                 project_info = project_metadata_cache.get(project_id)
                 if project_info is None:
                     try:
-                        project_info = _curseforge_project_metadata(
-                            client, project_id, api_key
-                        )
+                        project_info = _curseforge_project_metadata(client, project_id, api_key)
                     except (requests.RequestException, ValueError, KeyError) as exc:
                         project_info = {}
-                        filter_report["metadata_warnings"].append(
-                            {
-                                "project_id": project_id,
-                                "detail": f"Could not retrieve dependency project metadata: {exc}",
-                            }
-                        )
+                        filter_report["metadata_warnings"].append({
+                            "project_id": project_id,
+                            "detail": f"Could not retrieve dependency project metadata: {exc}",
+                        })
                     project_metadata_cache[project_id] = project_info
                 if dependency_name is None:
-                    dependency_name = (
-                        str(
-                            project_info.get("name") or project_info.get("title") or ""
-                        ).strip()
-                        or None
-                    )
+                    dependency_name = str(
+                        project_info.get("name") or project_info.get("title") or ""
+                    ).strip() or None
                 required_ranges = _required_version_ranges_for_project(
-                    parent_dependencies,
-                    project_info,
-                    dependency_descriptor,
-                    dependency_name,
+                    parent_dependencies, project_info, dependency_descriptor, dependency_name
                 )
                 required_version_ranges = list(required_ranges)
                 if provider_index_cache is None:
                     provider_index_cache = build_provider_index(destination)
-                embedded_matches, embedded_rejections = (
-                    _embedded_jarjar_providers_for_project(
-                        destination,
-                        project_info,
-                        dependency_descriptor,
-                        dependency_name,
-                        required_ranges,
-                        provider_index_cache,
-                    )
+                embedded_matches, embedded_rejections = _embedded_jarjar_providers_for_project(
+                    destination, project_info, dependency_descriptor, dependency_name,
+                    required_ranges, provider_index_cache,
                 )
-                matching_edge = next(
-                    (
-                        edge
-                        for edge in reversed(dependency_edges)
-                        if edge.get("from") == dependency_of
-                        and edge.get("relation") == "required"
-                        and (
-                            str(edge.get("to", "")).startswith(f"{project_id}:")
-                            or edge.get("to") == f"{project_id}:compatible"
-                        )
-                    ),
-                    None,
-                )
+                matching_edge = next((edge for edge in reversed(dependency_edges)
+                    if edge.get("from") == dependency_of
+                    and edge.get("relation") == "required"
+                    and (str(edge.get("to", "")).startswith(f"{project_id}:") or edge.get("to") == f"{project_id}:compatible")), None)
                 if embedded_matches:
                     provider = embedded_matches[0]
                     if matching_edge is not None:
-                        matching_edge.update(
-                            {
-                                "resolution": "embedded_provider_found",
-                                "status": "already_installed",
-                                **provider,
-                                "version_satisfied": True,
-                            }
-                        )
-                    filter_report.setdefault(
-                        "embedded_dependency_providers", []
-                    ).append(
-                        {
-                            "parent": dependency_of,
-                            "dependency_project_id": project_id,
-                            "dependency_file_id": file_id,
+                        matching_edge.update({
+                            "resolution": "embedded_provider_found",
+                            "status": "already_installed",
                             **provider,
-                            "status": "satisfied",
-                            "reason": "A manifest-selected JAR already supplies this embedded Jar-in-Jar artifact and its declared version satisfies the required ranges.",
-                        }
-                    )
+                            "version_satisfied": True,
+                        })
+                    filter_report.setdefault("embedded_dependency_providers", []).append({
+                        "parent": dependency_of,
+                        "dependency_project_id": project_id,
+                        "dependency_file_id": file_id,
+                        **provider,
+                        "status": "satisfied",
+                        "reason": "A manifest-selected JAR already supplies this embedded Jar-in-Jar artifact and its declared version satisfies the required ranges.",
+                    })
                     LOGGER.info(
                         "SKIP DOWNLOAD: embedded provider %s:%s version %s from %s satisfies CurseForge dependency project %s.",
-                        provider.get("group"),
-                        provider.get("artifact"),
-                        provider.get("provider_version"),
-                        provider.get("provider_file"),
-                        project_id,
+                        provider.get("group"), provider.get("artifact"),
+                        provider.get("provider_version"), provider.get("provider_file"), project_id,
                     )
                     log_dependency_edge(
-                        dependency_of,
-                        str(dependency_name or project_id),
-                        project_id,
-                        file_id,
-                        "required",
-                        "embedded_provider_found",
+                        dependency_of, str(dependency_name or project_id), project_id,
+                        file_id, "required", "embedded_provider_found",
                     )
                     statuses[status_key] = "satisfied_embedded"
                     node["status"] = "satisfied_embedded"
@@ -5656,98 +4666,63 @@ def resolve_curseforge_mods(
                 if embedded_rejections:
                     rejection = embedded_rejections[0]
                     if matching_edge is not None:
-                        matching_edge.update(
-                            {
-                                "resolution": "embedded_provider_version_conflict",
-                                "status": "version_conflict",
-                                **rejection,
-                                "version_satisfied": False,
-                            }
-                        )
+                        matching_edge.update({
+                            "resolution": "embedded_provider_version_conflict",
+                            "status": "version_conflict",
+                            **rejection,
+                            "version_satisfied": False,
+                        })
                     record_dependency_issue(
-                        dependency_of,
-                        project_id,
-                        file_id,
-                        "An embedded provider exists but does not satisfy the required version constraints: "
-                        + rejection["reason"],
-                        dependency_name=dependency_name,
-                        status="version_conflict",
+                        dependency_of, project_id, file_id,
+                        "An embedded provider exists but does not satisfy the required version constraints: " + rejection["reason"],
+                        dependency_name=dependency_name, status="version_conflict",
                     )
                     statuses[status_key] = "version_conflict"
                     node["status"] = "version_conflict"
                     continue
                 if parent_dependencies is not None:
-                    existing_matches = (
-                        _installed_forge_dependency_for_curseforge_project(
-                            destination,
-                            parent_dependencies,
-                            project_info,
-                            dependency_descriptor,
-                            dependency_name,
-                            provider_index_cache,
-                        )
+                    existing_matches = _installed_forge_dependency_for_curseforge_project(
+                        destination, parent_dependencies, project_info,
+                        dependency_descriptor, dependency_name, provider_index_cache,
                     )
                     if existing_matches:
                         incompatible_existing = []
                         for existing_id, existing in sorted(existing_matches.items()):
                             existing_version = str(existing.get("version", "")).strip()
                             failed_ranges = [
-                                constraint
-                                for constraint in required_ranges
-                                if version_satisfies(existing_version, constraint)
-                                is not True
+                                constraint for constraint in required_ranges
+                                if version_satisfies(existing_version, constraint) is not True
                             ]
                             if failed_ranges:
-                                incompatible_existing.append(
-                                    (existing_id, existing, failed_ranges)
-                                )
+                                incompatible_existing.append((existing_id, existing, failed_ranges))
                         if not incompatible_existing:
-                            existing_id, existing = next(
-                                iter(sorted(existing_matches.items()))
-                            )
-                            provider_type = (
-                                "embedded"
-                                if existing.get("embedded")
-                                else "manifest_standalone"
-                            )
-                            resolution = (
-                                "embedded_provider_found"
-                                if existing.get("embedded")
-                                else "manifest_provider_found"
-                            )
+                            existing_id, existing = next(iter(sorted(existing_matches.items())))
+                            provider_type = "embedded" if existing.get("embedded") else "manifest_standalone"
+                            resolution = "embedded_provider_found" if existing.get("embedded") else "manifest_provider_found"
                             if matching_edge is not None:
-                                matching_edge.update(
-                                    {
-                                        "resolution": resolution,
-                                        "status": "already_installed",
-                                        "provider_type": provider_type,
-                                        "provider_file": existing.get("file"),
-                                        "provider_version": existing.get("version", ""),
-                                        "version_satisfied": True,
-                                    }
-                                )
+                                matching_edge.update({
+                                    "resolution": resolution,
+                                    "status": "already_installed",
+                                    "provider_type": provider_type,
+                                    "provider_file": existing.get("file"),
+                                    "provider_version": existing.get("version", ""),
+                                    "version_satisfied": True,
+                                })
                             if existing.get("embedded"):
-                                filter_report.setdefault(
-                                    "embedded_dependency_providers", []
-                                ).append(
-                                    {
-                                        "parent": dependency_of,
-                                        "dependency_project_id": project_id,
-                                        "dependency_file_id": file_id,
-                                        "provider_type": "embedded",
-                                        "provider_file": existing.get("file"),
-                                        "provider_version": existing.get("version", ""),
-                                        "provider_mod_id": existing_id,
-                                        "status": "satisfied",
-                                        "reason": "The manifest-selected JAR declares this required mod ID in a nested Jar-in-Jar archive and its version satisfies the parent's Forge range.",
-                                    }
-                                )
+                                filter_report.setdefault("embedded_dependency_providers", []).append({
+                                    "parent": dependency_of,
+                                    "dependency_project_id": project_id,
+                                    "dependency_file_id": file_id,
+                                    "provider_type": "embedded",
+                                    "provider_file": existing.get("file"),
+                                    "provider_version": existing.get("version", ""),
+                                    "provider_mod_id": existing_id,
+                                    "status": "satisfied",
+                                    "reason": "The manifest-selected JAR declares this required mod ID in a nested Jar-in-Jar archive and its version satisfies the parent's Forge range.",
+                                })
                             LOGGER.info(
                                 "SKIP DOWNLOAD: manifest-selected provider %s (%s, version %s) satisfies CurseForge dependency project %s.",
-                                existing_id,
-                                existing.get("file"),
-                                existing.get("version"),
-                                project_id,
+                                existing_id, existing.get("file"), existing.get("version"), project_id,
                             )
                             statuses[status_key] = "satisfied_manifest_provider"
                             node["status"] = "satisfied_manifest_provider"
@@ -5759,23 +4734,17 @@ def resolve_curseforge_mods(
                             f"{', '.join(failed_ranges)} are not satisfied."
                         )
                         if matching_edge is not None:
-                            matching_edge.update(
-                                {
-                                    "resolution": "installed_provider_version_conflict",
-                                    "status": "version_conflict",
-                                    "provider_type": "manifest_standalone",
-                                    "provider_file": existing.get("file"),
-                                    "provider_version": existing.get("version", ""),
-                                    "version_satisfied": False,
-                                }
-                            )
+                            matching_edge.update({
+                                "resolution": "installed_provider_version_conflict",
+                                "status": "version_conflict",
+                                "provider_type": "manifest_standalone",
+                                "provider_file": existing.get("file"),
+                                "provider_version": existing.get("version", ""),
+                                "version_satisfied": False,
+                            })
                         record_dependency_issue(
-                            dependency_of,
-                            project_id,
-                            file_id,
-                            detail,
-                            dependency_name=dependency_name,
-                            status="version_conflict",
+                            dependency_of, project_id, file_id, detail,
+                            dependency_name=dependency_name, status="version_conflict",
                         )
                         statuses[status_key] = "version_conflict"
                         node["status"] = "version_conflict"
@@ -5800,9 +4769,7 @@ def resolve_curseforge_mods(
                     else:
                         response.raise_for_status()
                         payload = response.json()
-                        metadata = (
-                            payload.get("data") if isinstance(payload, dict) else None
-                        )
+                        metadata = payload.get("data") if isinstance(payload, dict) else None
                         if not isinstance(metadata, dict):
                             api_error = "CurseForge returned malformed file metadata"
                             metadata = {}
@@ -5811,56 +4778,35 @@ def resolve_curseforge_mods(
                 except (requests.RequestException, ValueError, KeyError) as exc:
                     api_error = str(exc)
 
-            if (
-                metadata
-                and str(metadata.get("fileName", "")).casefold().endswith(".jar")
-                and not _compatible_dependency_file(
-                    metadata,
-                    minecraft_version,
-                    _curseforge_loader_type(loader_id),
-                )
+            if metadata and str(metadata.get("fileName", "")).casefold().endswith(".jar") and not _compatible_dependency_file(
+                metadata,
+                minecraft_version,
+                _curseforge_loader_type(loader_id),
             ):
                 reason = (
                     f"CurseForge file metadata identifies this JAR as incompatible with "
                     f"Minecraft {minecraft_version} and loader {loader_id or '(unknown)'}."
                 )
                 event = _record_mod_filter_event(
-                    filter_report,
-                    "skipped_incompatible_files",
-                    str(metadata.get("fileName") or label),
-                    "INCOMPATIBLE",
-                    "skipped",
-                    reason,
-                    project_id,
-                    file_id,
+                    filter_report, "skipped_incompatible_files",
+                    str(metadata.get("fileName") or label), "INCOMPATIBLE", "skipped",
+                    reason, project_id, file_id,
                 )
                 _record_compatibility_decision(
-                    filter_report,
-                    event,
-                    {
-                        "mod_ids": [],
-                        "mod_names": [],
-                        "mod_versions": {},
-                        "minecraft_version": _metadata_minecraft_version(metadata),
-                        "minecraft_version_requirement": "",
-                        "loader": _metadata_loader(metadata),
-                        "metadata_files": [],
-                        "embedded_mods": [],
-                        "evidence": [
-                            {"source": "CurseForge file metadata", "detail": reason}
-                        ],
-                    },
+                    filter_report, event,
+                    {"mod_ids": [], "mod_names": [], "mod_versions": {},
+                     "minecraft_version": _metadata_minecraft_version(metadata),
+                     "minecraft_version_requirement": "", "loader": _metadata_loader(metadata),
+                     "metadata_files": [], "embedded_mods": [],
+                     "evidence": [{"source": "CurseForge file metadata", "detail": reason}]},
                     curseforge_metadata=metadata,
                 )
                 node["status"] = "incompatible"
                 statuses[status_key] = "incompatible"
                 if dependency_of:
                     record_dependency_issue(
-                        dependency_of,
-                        project_id,
-                        file_id,
-                        "Required dependency file is positively incompatible: "
-                        + reason,
+                        dependency_of, project_id, file_id,
+                        "Required dependency file is positively incompatible: " + reason,
                     )
                 else:
                     missing.append(
@@ -5882,17 +4828,15 @@ def resolve_curseforge_mods(
             if asset_kind is None and metadata_classification == "UNKNOWN":
                 if project_id not in project_metadata_cache:
                     try:
-                        project_metadata_cache[project_id] = (
-                            _curseforge_project_metadata(client, project_id, api_key)
+                        project_metadata_cache[project_id] = _curseforge_project_metadata(
+                            client, project_id, api_key
                         )
                     except (requests.RequestException, ValueError, KeyError) as exc:
                         project_metadata_cache[project_id] = {}
-                        filter_report["metadata_warnings"].append(
-                            {
-                                "project_id": project_id,
-                                "detail": f"Project compatibility metadata lookup failed: {exc}",
-                            }
-                        )
+                        filter_report["metadata_warnings"].append({
+                            "project_id": project_id,
+                            "detail": f"Project compatibility metadata lookup failed: {exc}",
+                        })
                 project_metadata = project_metadata_cache[project_id]
                 if project_metadata:
                     if project_metadata.get("slug") and not metadata.get("slug"):
@@ -5942,37 +4886,17 @@ def resolve_curseforge_mods(
                 override = None
             if override == "EXCLUDE":
                 event = _record_mod_filter_event(
-                    filter_report,
-                    "skipped_user_excluded_mods",
-                    raw_filename,
-                    metadata_classification,
-                    "skipped",
-                    "Excluded by the configured user override.",
-                    project_id,
-                    file_id,
+                    filter_report, "skipped_user_excluded_mods", raw_filename,
+                    metadata_classification, "skipped", "Excluded by the configured user override.",
+                    project_id, file_id,
                 )
                 _record_compatibility_decision(
-                    filter_report,
-                    event,
-                    {
-                        "mod_ids": [],
-                        "mod_names": [],
-                        "mod_versions": {},
-                        "minecraft_version": _metadata_minecraft_version(
-                            classification_metadata
-                        ),
-                        "minecraft_version_requirement": "",
-                        "loader": _metadata_loader(classification_metadata),
-                        "metadata_files": [],
-                        "embedded_mods": [],
-                        "embedded_dependencies": [],
-                        "evidence": [
-                            {
-                                "source": "CurseForge file metadata",
-                                "detail": "Excluded by explicit user policy.",
-                            }
-                        ],
-                    },
+                    filter_report, event,
+                    {"mod_ids": [], "mod_names": [], "mod_versions": {},
+                     "minecraft_version": _metadata_minecraft_version(classification_metadata),
+                     "minecraft_version_requirement": "", "loader": _metadata_loader(classification_metadata),
+                     "metadata_files": [], "embedded_mods": [], "embedded_dependencies": [],
+                     "evidence": [{"source": "CurseForge file metadata", "detail": "Excluded by explicit user policy."}]},
                     curseforge_metadata=classification_metadata,
                 )
                 statuses[status_key] = "skipped"
@@ -5990,9 +4914,7 @@ def resolve_curseforge_mods(
                 classification_reason = metadata_reason
             elif override:
                 classification = override
-                classification_reason = (
-                    "Compatibility was set by the configured user override."
-                )
+                classification_reason = "Compatibility was set by the configured user override."
             else:
                 classification = metadata_classification
                 classification_reason = metadata_reason
@@ -6019,14 +4941,9 @@ def resolve_curseforge_mods(
             expected_size = _expected_file_size(metadata)
             display_name = metadata.get("displayName", "")
             game_versions = metadata.get("gameVersions", [])
-            version_metadata = (
-                str(display_name)
-                if display_name
-                else (
-                    ", ".join(str(value) for value in game_versions)
-                    if isinstance(game_versions, list)
-                    else ""
-                )
+            version_metadata = str(display_name) if display_name else (
+                ", ".join(str(value) for value in game_versions)
+                if isinstance(game_versions, list) else ""
             )
             suffix = Path(filename).suffix.casefold()
 
@@ -6136,9 +5053,7 @@ def resolve_curseforge_mods(
                     retryable=False,
                 )
                 cache_path = (
-                    Path(download_manager.download_dir)
-                    / ".barkly-cache"
-                    / f"{project_id}-{file_id}.jar"
+                    Path(download_manager.download_dir) / ".barkly-cache" / f"{project_id}-{file_id}.jar"
                 )
                 cache_hit = False
                 if cache_path.is_file():
@@ -6153,11 +5068,7 @@ def resolve_curseforge_mods(
                 result = download_manager.download_http(
                     request,
                     commit=lambda temporary: _commit_mod_file(
-                        temporary,
-                        destination,
-                        filename,
-                        project_id,
-                        file_id,
+                        temporary, destination, filename, project_id, file_id,
                         replace_mod_ids=replace_mod_ids,
                     ),
                     session=client,
@@ -6169,9 +5080,7 @@ def resolve_curseforge_mods(
             source_errors = []
             installation_conflict = None
             try:
-                configured_url = _configured_file_url(
-                    direct_download_urls, project_id, file_id
-                )
+                configured_url = _configured_file_url(direct_download_urls, project_id, file_id)
             except ValueError as exc:
                 configured_url = ""
                 source_errors.append(f"configured URL is invalid: {exc}")
@@ -6183,60 +5092,34 @@ def resolve_curseforge_mods(
                         managed_download(download_url, "CurseForge API")
                         if download_manager is not None
                         else _download_mod_file(
-                            client,
-                            download_url,
-                            destination,
-                            filename,
-                            project_id,
-                            file_id,
-                            expected_hash,
-                            expected_sha256,
-                            expected_size,
+                            client, download_url, destination, filename,
+                            project_id, file_id, expected_hash,
+                            expected_sha256, expected_size,
                         )
                     )
                 except InstallationConflictError as exc:
                     installation_conflict = exc
                     source_errors.append(f"installation conflict: {exc}")
-                except (
-                    requests.RequestException,
-                    OSError,
-                    ValueError,
-                    zipfile.BadZipFile,
-                ) as exc:
+                except (requests.RequestException, OSError, ValueError, zipfile.BadZipFile) as exc:
                     source_errors.append(f"CurseForge API download failed: {exc}")
             elif api_error:
                 source_errors.append(f"CurseForge API lookup failed: {api_error}")
 
-            if (
-                resolved_path is None
-                and configured_url
-                and installation_conflict is None
-            ):
+            if resolved_path is None and configured_url and installation_conflict is None:
                 try:
                     resolved_path = (
                         managed_download(configured_url, "Configured CurseForge URL")
                         if download_manager is not None
                         else _download_mod_file(
-                            client,
-                            configured_url,
-                            destination,
-                            filename,
-                            project_id,
-                            file_id,
-                            expected_hash,
-                            expected_sha256,
-                            expected_size,
+                            client, configured_url, destination, filename,
+                            project_id, file_id, expected_hash,
+                            expected_sha256, expected_size,
                         )
                     )
                 except InstallationConflictError as exc:
                     installation_conflict = exc
                     source_errors.append(f"installation conflict: {exc}")
-                except (
-                    requests.RequestException,
-                    OSError,
-                    ValueError,
-                    zipfile.BadZipFile,
-                ) as exc:
+                except (requests.RequestException, OSError, ValueError, zipfile.BadZipFile) as exc:
                     source_errors.append(f"configured URL failed: {exc}")
 
             page_error = ""
@@ -6254,16 +5137,9 @@ def resolve_curseforge_mods(
                     raise
                 except (requests.RequestException, ValueError, KeyError) as exc:
                     page_error = str(exc)
-                    source_errors.append(
-                        f"verified file page lookup failed: {page_error}"
-                    )
+                    source_errors.append(f"verified file page lookup failed: {page_error}")
 
-            if (
-                resolved_path is None
-                and installation_conflict is None
-                and download_manager is not None
-                and page_url
-            ):
+            if resolved_path is None and installation_conflict is None and download_manager is not None and page_url:
                 try:
                     request = DownloadRequest(
                         source="CurseForge file page",
@@ -6285,15 +5161,9 @@ def resolve_curseforge_mods(
                     resolved_path = download_manager.download_browser(
                         request,
                         commit=lambda source: _copy_manual_mod_file(
-                            Path(source),
-                            destination,
-                            filename,
-                            project_id,
-                            file_id,
-                            expected_hash,
-                            expected_sha256,
-                            expected_size,
-                            allow_generated_filename=True,
+                            Path(source), destination, filename,
+                            project_id, file_id, expected_hash,
+                            expected_sha256, expected_size, allow_generated_filename=True,
                             replace_mod_ids=replace_mod_ids,
                         ),
                         selection_callback=manual_selection_callback,
@@ -6301,58 +5171,23 @@ def resolve_curseforge_mods(
                 except InstallationConflictError as exc:
                     installation_conflict = exc
                     source_errors.append(f"installation conflict: {exc}")
-                except (
-                    InterruptedError,
-                    OSError,
-                    RuntimeError,
-                    TimeoutError,
-                    ValueError,
-                ) as exc:
+                except (InterruptedError, OSError, RuntimeError, TimeoutError, ValueError) as exc:
                     source_errors.append(f"browser-assisted download failed: {exc}")
-            elif (
-                resolved_path is None
-                and installation_conflict is None
-                and manual_download_callback is not None
-                and page_url
-            ):
+            elif resolved_path is None and installation_conflict is None and manual_download_callback is not None and page_url:
                 try:
-                    LOGGER.info(
-                        "Manual CurseForge download queued for %s (%s).",
-                        label,
-                        filename,
-                    )
-                    source = manual_download_callback(
-                        project_id, file_id, filename, page_url
-                    )
+                    LOGGER.info("Manual CurseForge download queued for %s (%s).", label, filename)
+                    source = manual_download_callback(project_id, file_id, filename, page_url)
                     resolved_path = _copy_manual_mod_file(
-                        Path(source),
-                        destination,
-                        filename,
-                        project_id,
-                        file_id,
-                        expected_hash,
-                        expected_sha256,
-                        expected_size,
+                        Path(source), destination, filename, project_id, file_id,
+                        expected_hash, expected_sha256, expected_size,
                     )
                 except InstallationConflictError as exc:
                     installation_conflict = exc
                     source_errors.append(f"installation conflict: {exc}")
-                except (
-                    InterruptedError,
-                    OSError,
-                    RuntimeError,
-                    TimeoutError,
-                    ValueError,
-                ) as exc:
+                except (InterruptedError, OSError, RuntimeError, TimeoutError, ValueError) as exc:
                     source_errors.append(f"browser-assisted download failed: {exc}")
-            elif (
-                resolved_path is None
-                and installation_conflict is None
-                and manual_download_callback is not None
-            ):
-                source_errors.append(
-                    "browser-assisted download could not start without a verified file page"
-                )
+            elif resolved_path is None and installation_conflict is None and manual_download_callback is not None:
+                source_errors.append("browser-assisted download could not start without a verified file page")
 
             if installation_conflict is not None:
                 conflict_entry = {
@@ -6365,9 +5200,7 @@ def resolve_curseforge_mods(
                     "download_cache": "preserved_if_cached",
                     "retry_suppressed": True,
                 }
-                filter_report.setdefault("installation_conflicts", []).append(
-                    conflict_entry
-                )
+                filter_report.setdefault("installation_conflicts", []).append(conflict_entry)
                 statuses[status_key] = "installation_conflict"
                 node["status"] = "installation_conflict"
                 missing.append(
@@ -6375,29 +5208,19 @@ def resolve_curseforge_mods(
                 )
                 if dependency_of:
                     record_dependency_issue(
-                        dependency_of,
-                        project_id,
-                        file_id,
+                        dependency_of, project_id, file_id,
                         f"Required dependency archive is valid but installation was rejected by deterministic conflict policy: {installation_conflict}",
-                        status=(
-                            "version_conflict"
-                            if "version" in str(installation_conflict).casefold()
-                            else "unresolved"
-                        ),
+                        status="version_conflict" if "version" in str(installation_conflict).casefold() else "unresolved",
                     )
                 LOGGER.error(
                     "Not retrying browser download for %s: archive passed integrity validation but installation conflict is deterministic: %s",
-                    label,
-                    installation_conflict,
+                    label, installation_conflict,
                 )
                 continue
 
             if resolved_path is not None:
                 accounting_key = f"{project_id}:{file_id}"
-                if (
-                    accounting_key not in filter_report["cached_files"]
-                    and accounting_key not in filter_report["downloaded_files"]
-                ):
+                if accounting_key not in filter_report["cached_files"] and accounting_key not in filter_report["downloaded_files"]:
                     record_file_origin(identity, cached=False)
                 inspected_key = f"{project_id}:{file_id}"
                 if inspected_key not in filter_report["inspected_files"]:
@@ -6422,19 +5245,13 @@ def resolve_curseforge_mods(
                 # the website's Environment field consistently. For an exact
                 # file still marked UNKNOWN, inspect that exact official file
                 # page rather than reusing a decision from another release.
-                if (
-                    classification == "UNKNOWN"
-                    and archive_details.get("classification") == "UNKNOWN"
-                ):
+                if classification == "UNKNOWN" and archive_details.get("classification") == "UNKNOWN":
                     page_key = (project_id, file_id)
                     if page_key not in file_page_metadata_cache:
-                        cached_environment = archive_details.get(
-                            "curseforge_environment_evidence"
-                        )
+                        cached_environment = archive_details.get("curseforge_environment_evidence")
                         cached_file_page = (
                             cached_environment.get("file_page")
-                            if isinstance(cached_environment, dict)
-                            else None
+                            if isinstance(cached_environment, dict) else None
                         )
                         reusable_file_page = (
                             isinstance(cached_file_page, dict)
@@ -6446,12 +5263,8 @@ def resolve_curseforge_mods(
                             cached_project_page = cached_environment.get("project_page")
                             # Empty/error results are not durable evidence. Retry them
                             # on the next run so a transient CurseForge 403 can recover.
-                            if isinstance(
-                                cached_project_page, dict
-                            ) and cached_project_page.get("environment"):
-                                project_page_metadata_cache[project_id] = dict(
-                                    cached_project_page
-                                )
+                            if isinstance(cached_project_page, dict) and cached_project_page.get("environment"):
+                                project_page_metadata_cache[project_id] = dict(cached_project_page)
                         else:
                             file_mod_metadata = classification_metadata.get("mod", {})
                             if not isinstance(file_mod_metadata, dict):
@@ -6459,52 +5272,39 @@ def resolve_curseforge_mods(
                             slug = str(
                                 classification_metadata.get("slug")
                                 or file_mod_metadata.get("slug")
-                                or (project_metadata_cache.get(project_id) or {}).get(
-                                    "slug"
-                                )
+                                or (project_metadata_cache.get(project_id) or {}).get("slug")
+                                or project_info.get("slug")
                                 or ""
                             )
                             try:
                                 if slug:
-                                    file_page_metadata_cache[page_key] = (
-                                        _curseforge_file_page_environment(
-                                            client, project_id, file_id, slug
-                                        )
+                                    file_page_metadata_cache[page_key] = _curseforge_file_page_environment(
+                                        client, project_id, file_id, slug
                                     )
                                 else:
                                     file_page_metadata_cache[page_key] = {}
-                                    filter_report["metadata_warnings"].append(
-                                        {
-                                            "project_id": project_id,
-                                            "file_id": file_id,
-                                            "detail": (
-                                                "Exact CurseForge file-page Environment lookup was not attempted: "
-                                                "no verified project slug was present in file or project metadata."
-                                            ),
-                                        }
-                                    )
-                            except (
-                                requests.RequestException,
-                                OSError,
-                                ValueError,
-                                UnicodeError,
-                            ) as exc:
+                                    filter_report["metadata_warnings"].append({
+                                        "project_id": project_id,
+                                        "file_id": file_id,
+                                        "detail": (
+                                            "Exact CurseForge file-page Environment lookup was not attempted: "
+                                            "no verified project slug was present in file or project metadata."
+                                        ),
+                                    })
+                            except (requests.RequestException, OSError, ValueError, UnicodeError) as exc:
                                 file_page_metadata_cache[page_key] = {
                                     "compatibility_page_url": (
                                         f"https://www.curseforge.com/minecraft/mc-mods/{slug}/files/{int(file_id)}"
-                                        if slug
-                                        else ""
+                                        if slug else ""
                                     ),
                                     "lookup_status": "unavailable",
                                     "lookup_error": str(exc),
                                 }
-                                filter_report["metadata_warnings"].append(
-                                    {
-                                        "project_id": project_id,
-                                        "file_id": file_id,
-                                        "detail": f"Exact CurseForge file-page environment lookup failed: {exc}",
-                                    }
-                                )
+                                filter_report["metadata_warnings"].append({
+                                    "project_id": project_id,
+                                    "file_id": file_id,
+                                    "detail": f"Exact CurseForge file-page environment lookup failed: {exc}",
+                                })
                             except Exception as exc:
                                 # Test doubles and non-requests clients may not
                                 # implement public HTML retrieval. Keep UNKNOWN,
@@ -6512,43 +5312,28 @@ def resolve_curseforge_mods(
                                 file_page_metadata_cache[page_key] = {
                                     "compatibility_page_url": (
                                         f"https://www.curseforge.com/minecraft/mc-mods/{slug}/files/{int(file_id)}"
-                                        if slug
-                                        else ""
+                                        if slug else ""
                                     ),
                                     "lookup_status": "unavailable",
                                     "lookup_error": str(exc),
                                 }
-                                filter_report["metadata_warnings"].append(
-                                    {
-                                        "project_id": project_id,
-                                        "file_id": file_id,
-                                        "detail": f"Exact CurseForge file-page environment lookup unavailable: {exc}",
-                                    }
-                                )
+                                filter_report["metadata_warnings"].append({
+                                    "project_id": project_id,
+                                    "file_id": file_id,
+                                    "detail": f"Exact CurseForge file-page environment lookup unavailable: {exc}",
+                                })
                     page_metadata = file_page_metadata_cache[page_key]
                     if page_metadata or page_key in file_page_metadata_cache:
-                        page_classification, page_reason = (
-                            _classify_curseforge_metadata(page_metadata)
-                        )
+                        page_classification, page_reason = _classify_curseforge_metadata(page_metadata)
                         if page_classification != "UNKNOWN":
-                            classification, classification_reason = (
-                                _merge_compatibility_signals(
-                                    page_classification, page_reason, archive_details
-                                )
+                            classification, classification_reason = _merge_compatibility_signals(
+                                page_classification, page_reason, archive_details
                             )
-                            classification_metadata = {
-                                **classification_metadata,
-                                **page_metadata,
-                            }
-                            archive_details.setdefault("evidence", []).append(
-                                {
-                                    "source": page_metadata.get(
-                                        "compatibility_page_url",
-                                        "CurseForge exact file page",
-                                    ),
-                                    "detail": f"Exact-file Environment={page_metadata.get('environment')}; {page_reason}",
-                                }
-                            )
+                            classification_metadata = {**classification_metadata, **page_metadata}
+                            archive_details.setdefault("evidence", []).append({
+                                "source": page_metadata.get("compatibility_page_url", "CurseForge exact file page"),
+                                "detail": f"Exact-file Environment={page_metadata.get('environment')}; {page_reason}",
+                            })
                         else:
                             if page_metadata.get("lookup_status") == "unavailable":
                                 file_page_detail = (
@@ -6561,22 +5346,15 @@ def resolve_curseforge_mods(
                                     f"Exact file page reports Environment={page_metadata.get('environment', 'Not Set')}; "
                                     "checking the verified project page as lower-priority evidence."
                                 )
-                            archive_details.setdefault("evidence", []).append(
-                                {
-                                    "source": page_metadata.get(
-                                        "compatibility_page_url",
-                                        "CurseForge exact file page",
-                                    ),
-                                    "detail": file_page_detail,
-                                }
-                            )
+                            archive_details.setdefault("evidence", []).append({
+                                "source": page_metadata.get("compatibility_page_url", "CurseForge exact file page"),
+                                "detail": file_page_detail,
+                            })
                             # A Not Set file-level value is absence of a file-specific
                             # decision, not a contradictory side declaration. Fall back
                             # to the official project page, but preserve the scope in
                             # evidence and never let it override an explicit file value.
-                            project_metadata = (
-                                project_metadata_cache.get(project_id) or {}
-                            )
+                            project_metadata = project_metadata_cache.get(project_id) or {}
                             project_slug = str(
                                 project_metadata.get("slug")
                                 or classification_metadata.get("slug")
@@ -6587,95 +5365,91 @@ def resolve_curseforge_mods(
                                     project_page_metadata_cache[project_id] = (
                                         _curseforge_project_page_environment(
                                             client, project_id, project_slug
-                                        )
-                                        if project_slug
-                                        else {}
+                                        ) if project_slug else {}
                                     )
-                                except (
-                                    requests.RequestException,
-                                    OSError,
-                                    ValueError,
-                                    UnicodeError,
-                                ) as exc:
+                                except (requests.RequestException, OSError, ValueError, UnicodeError) as exc:
                                     project_page_metadata_cache[project_id] = {}
-                                    filter_report["metadata_warnings"].append(
-                                        {
-                                            "project_id": project_id,
-                                            "detail": f"CurseForge project-page Environment lookup failed: {exc}",
-                                        }
-                                    )
+                                    filter_report["metadata_warnings"].append({
+                                        "project_id": project_id,
+                                        "detail": f"CurseForge project-page Environment lookup failed: {exc}",
+                                    })
                                 except Exception as exc:
                                     project_page_metadata_cache[project_id] = {}
-                                    filter_report["metadata_warnings"].append(
-                                        {
-                                            "project_id": project_id,
-                                            "detail": f"CurseForge project-page Environment lookup unavailable: {exc}",
-                                        }
-                                    )
-                            project_page_metadata = project_page_metadata_cache[
-                                project_id
-                            ]
-                            project_classification, project_reason = (
-                                _classify_curseforge_metadata(project_page_metadata)
-                                if project_page_metadata
-                                else ("UNKNOWN", "")
-                            )
+                                    filter_report["metadata_warnings"].append({
+                                        "project_id": project_id,
+                                        "detail": f"CurseForge project-page Environment lookup unavailable: {exc}",
+                                    })
+                            project_page_metadata = project_page_metadata_cache[project_id]
+                            project_classification, project_reason = _classify_curseforge_metadata(
+                                project_page_metadata
+                            ) if project_page_metadata else ("UNKNOWN", "")
                             if project_classification != "UNKNOWN":
-                                classification, classification_reason = (
-                                    _merge_compatibility_signals(
-                                        project_classification,
-                                        "CurseForge project-level Environment declaration: "
-                                        + project_reason,
-                                        archive_details,
-                                    )
+                                classification, classification_reason = _merge_compatibility_signals(
+                                    project_classification,
+                                    "CurseForge project-level Environment declaration: " + project_reason,
+                                    archive_details,
                                 )
                                 classification_metadata = {
                                     **classification_metadata,
-                                    "project_environment": project_page_metadata.get(
-                                        "environment", ""
-                                    ),
+                                    "project_environment": project_page_metadata.get("environment", ""),
                                 }
-                                archive_details.setdefault("evidence", []).append(
-                                    {
-                                        "source": project_page_metadata.get(
-                                            "compatibility_page_url",
-                                            "CurseForge project page",
-                                        ),
-                                        "detail": (
-                                            f"Project-level Environment={project_page_metadata.get('environment')}; "
-                                            "used only because the exact file page was Not Set. "
-                                            + project_reason
-                                        ),
-                                    }
-                                )
+                                archive_details.setdefault("evidence", []).append({
+                                    "source": project_page_metadata.get("compatibility_page_url", "CurseForge project page"),
+                                    "detail": (
+                                        f"Project-level Environment={project_page_metadata.get('environment')}; "
+                                        "used only because the exact file page was Not Set. " + project_reason
+                                    ),
+                                })
                         archive_details["curseforge_environment_evidence"] = {
                             "file_page": dict(page_metadata),
-                            "project_page": dict(
-                                project_page_metadata_cache.get(project_id) or {}
-                            ),
+                            "project_page": dict(project_page_metadata_cache.get(project_id) or {}),
                         }
                         inspection_cache.update_details(
-                            project_id,
-                            file_id,
-                            archive_details.get("archive_sha256", ""),
+                            project_id, file_id, archive_details.get("archive_sha256", ""),
                             archive_details,
                         )
                 if dependency_of and required_version_ranges:
+                    # Some Forge JARs leave their own version blank or use an
+                    # unusable placeholder. The exact CurseForge file record is
+                    # authoritative for that exact project/file identity.
                     aliases = _project_artifact_aliases(
+                        project_info, dependency_descriptor, dependency_name
+                    )
+                    archive_versions = archive_details.setdefault("mod_versions", {})
+                    fallback_version = _curseforge_file_version(
+                        metadata, minecraft_version, expected_loader_id.split("-", 1)[1] if "-" in expected_loader_id else ""
+                    )
+                    if fallback_version:
+                        matched_ids = [
+                            mod_id for mod_id in archive_details.get("mod_ids", [])
+                            if re.sub(r"[^a-z0-9]", "", str(mod_id).casefold()) in aliases
+                        ]
+                        if not matched_ids and len(archive_details.get("mod_ids", [])) == 1:
+                            matched_ids = [archive_details["mod_ids"][0]]
+                        for mod_id in matched_ids:
+                            if not str(archive_versions.get(mod_id, "")).strip():
+                                archive_versions[mod_id] = fallback_version
+                        if matched_ids:
+                            archive_details.setdefault("evidence", []).append({
+                                "source": f"CurseForge file metadata {project_id}:{file_id}",
+                                "detail": (
+                                    f"Exact CurseForge file metadata supplied authoritative mod version "
+                                    f"{fallback_version} for {', '.join(matched_ids)} because the archive did not declare a usable version."
+                                ),
+                            })
+                    aliases = _project_artifact_aliases(
+
                         project_info, dependency_descriptor, dependency_name
                     )
                     actual_versions = [
                         str(version).strip()
-                        for mod_id, version in archive_details.get(
-                            "mod_versions", {}
-                        ).items()
+                        for mod_id, version in archive_details.get("mod_versions", {}).items()
                         if re.sub(r"[^a-z0-9]", "", str(mod_id).casefold()) in aliases
                         and str(version).strip()
                     ]
                     actual_version = actual_versions[0] if actual_versions else None
                     failed_ranges = [
-                        constraint
-                        for constraint in required_version_ranges
+                        constraint for constraint in required_version_ranges
                         if actual_version is None
                         or version_satisfies(actual_version, constraint) is not True
                     ]
@@ -6687,30 +5461,18 @@ def resolve_curseforge_mods(
                             f"{', '.join(failed_ranges)}."
                         )
                         event = _record_mod_filter_event(
-                            filter_report,
-                            "skipped_incompatible_files",
-                            filename,
-                            "INCOMPATIBLE",
-                            "skipped",
-                            detail,
-                            project_id,
-                            file_id,
+                            filter_report, "skipped_incompatible_files", filename,
+                            "INCOMPATIBLE", "skipped", detail, project_id, file_id,
                         )
                         _record_compatibility_decision(
-                            filter_report,
-                            event,
-                            archive_details,
+                            filter_report, event, archive_details,
                             curseforge_metadata=classification_metadata,
                         )
                         statuses[status_key] = "incompatible"
                         node["status"] = "incompatible"
                         record_dependency_issue(
-                            dependency_of,
-                            project_id,
-                            file_id,
-                            detail,
-                            dependency_name=dependency_name,
-                            status="version_conflict",
+                            dependency_of, project_id, file_id, detail,
+                            dependency_name=dependency_name, status="version_conflict",
                         )
                         continue
                 classification, classification_reason = _merge_compatibility_signals(
@@ -6726,32 +5488,65 @@ def resolve_curseforge_mods(
                     archive_details, expected_minecraft_version, expected_loader_id
                 )
                 if target_incompatibility:
-                    resolved_path.unlink()
+                    # A manifest-selected CurseForge file can advertise multiple
+                    # loaders while the downloaded archive is actually for another
+                    # loader. Archive inspection wins. For a manifest entry, try the
+                    # next exact Minecraft/loader candidate instead of accepting the
+                    # wrong archive. Required dependencies already use the same
+                    # candidate selection path and remain strict.
+                    if dependency_of is None and "loader mismatch" in target_incompatibility.casefold():
+                        rejected_ids = {int(value) for value in item.get("_rejected_file_ids", []) if str(value).isdigit()}
+                        rejected_ids.add(file_id)
+                        try:
+                            replacement, _availability = _find_compatible_curseforge_file(
+                                client, project_id, api_key, minecraft_version, loader_id,
+                                excluded_file_ids=rejected_ids,
+                            )
+                        except (requests.RequestException, ValueError, KeyError) as exc:
+                            replacement = None
+                            filter_report.setdefault("metadata_warnings", []).append({
+                                "project_id": project_id,
+                                "file_id": file_id,
+                                "detail": f"Could not search for a loader-compatible replacement after archive mismatch: {exc}",
+                            })
+                        replacement_id = None
+                        try:
+                            replacement_id = int(replacement.get("id")) if replacement else None
+                        except (TypeError, ValueError):
+                            replacement_id = None
+                        if replacement_id and replacement_id not in rejected_ids and replacement_id not in processed_file_ids:
+                            resolved_path.unlink(missing_ok=True)
+                            file_metadata_cache[(project_id, replacement_id)] = dict(replacement)
+                            queued_file_ids.add((project_id, replacement_id))
+                            pending_items.append((
+                                {
+                                    **item,
+                                    "fileID": replacement_id,
+                                    "_rejected_file_ids": sorted(rejected_ids),
+                                    "_replacement_for": f"{project_id}:{file_id}",
+                                },
+                                dependency_of,
+                            ))
+                            filter_report.setdefault("candidate_replacements", []).append({
+                                "project_id": project_id,
+                                "rejected_file_id": file_id,
+                                "replacement_file_id": replacement_id,
+                                "reason": target_incompatibility,
+                            })
+                            node["status"] = "replaced_incompatible_archive"
+                            statuses[status_key] = "replaced_incompatible_archive"
+                            continue
+                    resolved_path.unlink(missing_ok=True)
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_incompatible_files",
-                        filename,
-                        "INCOMPATIBLE",
-                        "skipped",
-                        target_incompatibility,
-                        project_id,
-                        file_id,
+                        filter_report, "skipped_incompatible_files", filename,
+                        "INCOMPATIBLE", "skipped", target_incompatibility, project_id, file_id,
                     )
-                    _record_compatibility_decision(
-                        filter_report,
-                        event,
-                        archive_details,
-                        curseforge_metadata=metadata,
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details, curseforge_metadata=metadata)
                     statuses[status_key] = "incompatible"
                     node["status"] = "incompatible"
                     if dependency_of:
-                        record_dependency_issue(
-                            dependency_of,
-                            project_id,
-                            file_id,
-                            "Required dependency JAR metadata is incompatible with the target loader or Minecraft version.",
-                        )
+                        record_dependency_issue(dependency_of, project_id, file_id,
+                                                "Required dependency JAR metadata is incompatible with the target loader or Minecraft version.")
                     else:
                         missing.append(
                             f"{label} ({filename}): manifest-selected JAR metadata is incompatible with "
@@ -6762,71 +5557,40 @@ def resolve_curseforge_mods(
                 if classification == "CLIENT_ONLY":
                     resolved_path.unlink()
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_client_only_mods",
-                        filename,
-                        classification,
-                        "skipped",
-                        classification_reason,
-                        project_id,
-                        file_id,
+                        filter_report, "skipped_client_only_mods", filename,
+                        classification, "skipped", classification_reason,
+                        project_id, file_id,
                     )
-                    _record_compatibility_decision(
-                        filter_report,
-                        event,
-                        archive_details,
-                        curseforge_metadata=metadata,
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details, curseforge_metadata=metadata)
                     statuses[status_key] = "skipped_client_only"
                     node["status"] = "skipped_client_only"
                     if dependency_of:
-                        record_dependency_issue(
-                            dependency_of,
-                            project_id,
-                            file_id,
-                            "Required dependency is classified as client-only.",
-                        )
+                        record_dependency_issue(dependency_of, project_id, file_id,
+                                                "Required dependency is classified as client-only.")
                     continue
                 if classification == "UNKNOWN":
                     review_archive = _preserve_compatibility_review_archive(
                         resolved_path,
-                        (
-                            (destination.parent / "pending-compatibility-review")
-                            if destination.name.casefold() == "mods"
-                            else (destination / "pending-compatibility-review")
-                        ),
-                        project_id,
-                        file_id,
-                        filename,
-                        filter_report,
+                        (destination.parent / "pending-compatibility-review")
+                        if destination.name.casefold() == "mods"
+                        else (destination / "pending-compatibility-review"),
+                        project_id, file_id, filename, filter_report,
                     )
                     resolved_path.unlink()
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "unknown_compatibility_files",
-                        filename,
-                        "UNKNOWN",
-                        "skipped",
-                        classification_reason
-                        + " Excluded pending compatibility review.",
-                        project_id,
-                        file_id,
+                        filter_report, "unknown_compatibility_files", filename,
+                        "UNKNOWN", "skipped",
+                        classification_reason + " Excluded pending compatibility review.",
+                        project_id, file_id,
                     )
                     if review_archive:
                         event["review_archive"] = review_archive
-                    _record_compatibility_decision(
-                        filter_report,
-                        event,
-                        archive_details,
-                        curseforge_metadata=metadata,
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details, curseforge_metadata=metadata)
                     statuses[status_key] = "skipped_unknown"
                     node["status"] = "skipped_unknown"
                     if dependency_of:
                         record_dependency_issue(
-                            dependency_of,
-                            project_id,
-                            file_id,
+                            dependency_of, project_id, file_id,
                             "Required dependency has unknown dedicated-server compatibility and was not installed.",
                         )
                     else:
@@ -6836,119 +5600,60 @@ def resolve_curseforge_mods(
                         )
                     continue
                 installed_entry = _record_mod_filter_event(
-                    filter_report,
-                    "installed_mods",
-                    filename,
-                    classification,
-                    "installed",
-                    classification_reason,
-                    project_id,
-                    file_id,
+                    filter_report, "installed_mods", filename, classification,
+                    "installed", classification_reason, project_id, file_id,
                 )
-                installed_entry["source"] = (
-                    "required_dependency" if dependency_of else "manifest_selected"
-                )
-                _record_compatibility_decision(
-                    filter_report,
-                    installed_entry,
-                    archive_details,
-                    curseforge_metadata=metadata,
-                )
-                installed_entry["validation"] = _verification_summary(
-                    expected_hash, expected_sha256, expected_size
-                )
+                installed_entry["source"] = "required_dependency" if dependency_of else "manifest_selected"
+                _record_compatibility_decision(filter_report, installed_entry, archive_details, curseforge_metadata=metadata)
+                installed_entry["validation"] = _verification_summary(expected_hash, expected_sha256, expected_size)
                 downloaded.append(resolved_path)
                 statuses[status_key] = "successful"
                 node["status"] = "installed"
                 parent_archive_by_key[status_key] = resolved_path
                 provider_index_cache = None
                 queue_required_dependencies(status_key, metadata, resolved_path)
-                LOGGER.info(
-                    "CurseForge file %s installed as %s.", label, resolved_path.name
-                )
+                LOGGER.info("CurseForge file %s installed as %s.", label, resolved_path.name)
                 continue
 
             if classification == "CLIENT_ONLY":
                 event = _record_mod_filter_event(
-                    filter_report,
-                    "skipped_client_only_mods",
-                    filename,
-                    "CLIENT_ONLY",
-                    "skipped",
-                    classification_reason
-                    + " The exact JAR could not be downloaded for archive inspection.",
-                    project_id,
-                    file_id,
+                    filter_report, "skipped_client_only_mods", filename,
+                    "CLIENT_ONLY", "skipped",
+                    classification_reason + " The exact JAR could not be downloaded for archive inspection.",
+                    project_id, file_id,
                 )
                 _record_compatibility_decision(
-                    filter_report,
-                    event,
-                    {
-                        "mod_ids": [],
-                        "mod_names": [],
-                        "mod_versions": {},
-                        "minecraft_version": _metadata_minecraft_version(
-                            classification_metadata
-                        ),
-                        "minecraft_version_requirement": "",
-                        "loader": _metadata_loader(classification_metadata),
-                        "metadata_files": [],
-                        "embedded_mods": [],
-                        "embedded_dependencies": [],
-                        "evidence": [
-                            {
-                                "source": "CurseForge file/project metadata",
-                                "detail": classification_reason,
-                            }
-                        ],
-                        "archive_sha256": "",
-                    },
+                    filter_report, event,
+                    {"mod_ids": [], "mod_names": [], "mod_versions": {},
+                     "minecraft_version": _metadata_minecraft_version(classification_metadata),
+                     "minecraft_version_requirement": "", "loader": _metadata_loader(classification_metadata),
+                     "metadata_files": [], "embedded_mods": [], "embedded_dependencies": [],
+                     "evidence": [{"source": "CurseForge file/project metadata", "detail": classification_reason}],
+                     "archive_sha256": ""},
                     curseforge_metadata=classification_metadata,
                 )
                 statuses[status_key] = "skipped_client_only"
                 node["status"] = "skipped_client_only"
                 if dependency_of:
                     record_dependency_issue(
-                        dependency_of,
-                        project_id,
-                        file_id,
+                        dependency_of, project_id, file_id,
                         "Required dependency is confirmed client-only by CurseForge metadata; archive was unavailable for inspection.",
                     )
                 continue
 
             if classification == "UNKNOWN":
                 event = _record_mod_filter_event(
-                    filter_report,
-                    "unknown_compatibility_files",
-                    filename,
-                    classification,
-                    "pending" if manual_download_callback is None else "failed",
-                    classification_reason,
-                    project_id,
-                    file_id,
+                    filter_report, "unknown_compatibility_files", filename,
+                    classification, "pending" if manual_download_callback is None else "failed",
+                    classification_reason, project_id, file_id,
                 )
                 _record_compatibility_decision(
-                    filter_report,
-                    event,
-                    {
-                        "mod_ids": [],
-                        "mod_names": [],
-                        "mod_versions": {},
-                        "minecraft_version": _metadata_minecraft_version(
-                            classification_metadata
-                        ),
-                        "minecraft_version_requirement": "",
-                        "loader": _metadata_loader(classification_metadata),
-                        "metadata_files": [],
-                        "embedded_mods": [],
-                        "embedded_dependencies": [],
-                        "evidence": [
-                            {
-                                "source": "CurseForge file/project metadata",
-                                "detail": classification_reason,
-                            }
-                        ],
-                    },
+                    filter_report, event,
+                    {"mod_ids": [], "mod_names": [], "mod_versions": {},
+                     "minecraft_version": _metadata_minecraft_version(classification_metadata),
+                     "minecraft_version_requirement": "", "loader": _metadata_loader(classification_metadata),
+                     "metadata_files": [], "embedded_mods": [], "embedded_dependencies": [],
+                     "evidence": [{"source": "CurseForge file/project metadata", "detail": classification_reason}]},
                     curseforge_metadata=classification_metadata,
                 )
             page_detail = f"Manual download page: {page_url}"
@@ -6962,15 +5667,10 @@ def resolve_curseforge_mods(
                 prior_errors = "; ".join(source_errors)
                 action = f"{prior_errors}; " if prior_errors else ""
                 action += f"needs manual download of '{filename}'. {page_detail}"
-                LOGGER.info(
-                    "CurseForge file %s remains pending manual download.", label
-                )
+                LOGGER.info("CurseForge file %s remains pending manual download.", label)
             else:
                 statuses[status_key] = "failed"
-                action = (
-                    "; ".join(source_errors).rstrip(". ")
-                    or "all available download methods failed"
-                )
+                action = "; ".join(source_errors).rstrip(". ") or "all available download methods failed"
                 action += f". {page_detail}"
                 LOGGER.error("CurseForge file %s failed: %s", label, action)
             _record_mod_filter_event(
@@ -6996,8 +5696,7 @@ def resolve_curseforge_mods(
         if dependency_graph["cycles"]:
             filter_report["dependency_issues"].extend(
                 {
-                    "detail": "Required dependency cycle detected: "
-                    + " -> ".join(cycle),
+                    "detail": "Required dependency cycle detected: " + " -> ".join(cycle),
                     "cycle": cycle,
                 }
                 for cycle in dependency_graph["cycles"]
@@ -7006,9 +5705,7 @@ def resolve_curseforge_mods(
         # inspection. The next run still re-evaluates fresh CurseForge metadata;
         # cached decisions are explanatory evidence, not an unconditional override.
         for decision_entry in filter_report.get("mod_compatibility_decisions", []):
-            if not isinstance(decision_entry, dict) or not decision_entry.get(
-                "archive_sha256"
-            ):
+            if not isinstance(decision_entry, dict) or not decision_entry.get("archive_sha256"):
                 continue
             inspection_cache.record_decision(
                 decision_entry.get("project_id"),
@@ -7018,12 +5715,8 @@ def resolve_curseforge_mods(
                 decision_entry.get("reason", ""),
                 decision_entry.get("evidence", []),
                 {
-                    "declared_dependencies": decision_entry.get(
-                        "declared_dependencies", []
-                    ),
-                    "embedded_dependencies": decision_entry.get(
-                        "embedded_dependencies", []
-                    ),
+                    "declared_dependencies": decision_entry.get("declared_dependencies", []),
+                    "embedded_dependencies": decision_entry.get("embedded_dependencies", []),
                     "embedded_mods": decision_entry.get("embedded_mods", []),
                 },
             )
@@ -7033,10 +5726,7 @@ def resolve_curseforge_mods(
         }
         unknown_groups = {}
         for item in filter_report.get("unknown_compatibility_files", []):
-            cause = (
-                item.get("unknown_reason_category")
-                or "no_authoritative_distribution_declaration"
-            )
+            cause = item.get("unknown_reason_category") or "no_authoritative_distribution_declaration"
             unknown_groups[cause] = unknown_groups.get(cause, 0) + 1
         filter_report["unknown_reason_groups"] = unknown_groups
         _update_compatibility_report_summary(filter_report)
@@ -7075,15 +5765,11 @@ def _copy_tree_without_overwrite(source: Path, destination: Path) -> None:
             source_dir = root_path / name
             if source_dir.is_symlink():
                 dirs.remove(name)
-                LOGGER.warning(
-                    "Skipping symbolic link from server pack: %s", source_dir
-                )
+                LOGGER.warning("Skipping symbolic link from server pack: %s", source_dir)
         for name in files:
             source_file = root_path / name
             if source_file.is_symlink():
-                LOGGER.warning(
-                    "Skipping symbolic link from server pack: %s", source_file
-                )
+                LOGGER.warning("Skipping symbolic link from server pack: %s", source_file)
                 continue
             target_file = target_root / name
             if target_file.exists():
@@ -7095,9 +5781,7 @@ def _copy_preserved_server_data(existing: Path, staging: Path) -> None:
     for relative in PRESERVED_SERVER_PATHS:
         source = existing / relative
         if source.is_symlink():
-            LOGGER.warning(
-                "Not preserving symbolic link in existing server data: %s", source
-            )
+            LOGGER.warning("Not preserving symbolic link in existing server data: %s", source)
         elif source.is_dir():
             _copy_tree_without_overwrite(source, staging / relative)
         elif source.is_file() and not (staging / relative).exists():
@@ -7120,9 +5804,7 @@ def _install_overrides(
         compatibility_overrides = {}
     prefix = inspection.overrides_path.rstrip("/") + "/"
     if not prefix.strip("/"):
-        LOGGER.info(
-            "CurseForge manifest has no overrides directory; continuing with its mod list."
-        )
+        LOGGER.info("CurseForge manifest has no overrides directory; continuing with its mod list.")
         return
     overrides_archive = staging.parent / "overrides-extract"
     safe_extract(
@@ -7132,9 +5814,7 @@ def _install_overrides(
     )
     source = overrides_archive / Path(*PurePosixPath(inspection.overrides_path).parts)
     if not source.is_dir():
-        raise ValueError(
-            f"CurseForge overrides directory was not found: {inspection.overrides_path}"
-        )
+        raise ValueError(f"CurseForge overrides directory was not found: {inspection.overrides_path}")
     for root, dirs, files in os.walk(source, followlinks=False):
         root_path = Path(root)
         relative = root_path.relative_to(source)
@@ -7145,23 +5825,17 @@ def _install_overrides(
             relative_dir = relative / name
             asset = _classify_override_asset(relative_dir, source_dir)
             if asset:
-                _record_override_filter_event(
-                    filter_report, relative_dir, asset[0], asset[1]
-                )
+                _record_override_filter_event(filter_report, relative_dir, asset[0], asset[1])
                 dirs.remove(name)
         for name in files:
             source_file = root_path / name
             relative_file = relative / name
             if source_file.is_symlink():
-                LOGGER.warning(
-                    "Skipping symbolic link in CurseForge overrides: %s", source_file
-                )
+                LOGGER.warning("Skipping symbolic link in CurseForge overrides: %s", source_file)
                 continue
             asset = _classify_override_asset(relative_file, source_file)
             if asset:
-                _record_override_filter_event(
-                    filter_report, relative_file, asset[0], asset[1]
-                )
+                _record_override_filter_event(filter_report, relative_file, asset[0], asset[1])
                 continue
 
             relative_parts = [part.casefold() for part in relative_file.parts]
@@ -7184,103 +5858,61 @@ def _install_overrides(
                     ) from exc
                 if override == "UNKNOWN":
                     override = None
-                archive_details = _apply_known_mod_compatibility(
-                    _inspect_mod_archive(source_file)
-                )
+                archive_details = _apply_known_mod_compatibility(_inspect_mod_archive(source_file))
                 if override == "EXCLUDE":
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_user_excluded_mods",
-                        relative_file.as_posix(),
-                        archive_details.get("classification", "UNKNOWN"),
-                        "skipped",
-                        "Excluded by the configured user override.",
+                        filter_report, "skipped_user_excluded_mods", relative_file.as_posix(),
+                        archive_details.get("classification", "UNKNOWN"), "skipped", "Excluded by the configured user override.",
                     )
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     continue
                 if archive_details.get("classification") == "CLIENT_ONLY":
-                    classification, reason = (
-                        archive_details["classification"],
-                        archive_details["reason"],
-                    )
+                    classification, reason = archive_details["classification"], archive_details["reason"]
                 elif override:
                     classification = override
                     reason = "Compatibility was set by the configured user override."
                 else:
-                    classification, reason = (
-                        archive_details["classification"],
-                        archive_details["reason"],
-                    )
+                    classification, reason = archive_details["classification"], archive_details["reason"]
                 target_incompatibility = _archive_target_incompatibility(
                     archive_details, inspection.minecraft_version, inspection.loader_id
                 )
                 if target_incompatibility:
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_incompatible_files",
-                        relative_file.as_posix(),
-                        "INCOMPATIBLE",
-                        "skipped",
-                        target_incompatibility,
+                        filter_report, "skipped_incompatible_files", relative_file.as_posix(),
+                        "INCOMPATIBLE", "skipped", target_incompatibility,
                     )
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     continue
                 if classification == "CLIENT_ONLY":
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_client_only_mods",
-                        relative_file.as_posix(),
-                        classification,
-                        "skipped",
-                        reason,
+                        filter_report, "skipped_client_only_mods", relative_file.as_posix(),
+                        classification, "skipped", reason,
                     )
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     continue
                 if not override:
-                    classification, reason = _merge_compatibility_signals(
-                        "UNKNOWN", reason, archive_details
-                    )
+                    classification, reason = _merge_compatibility_signals("UNKNOWN", reason, archive_details)
                 if classification == "UNKNOWN":
                     review_archive = _preserve_compatibility_review_archive(
                         source_file,
                         staging / "pending-compatibility-review",
-                        None,
-                        None,
-                        relative_file.name,
-                        filter_report,
+                        None, None, relative_file.name, filter_report,
                     )
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "unknown_compatibility_files",
-                        relative_file.as_posix(),
-                        classification,
-                        "skipped",
+                        filter_report, "unknown_compatibility_files",
+                        relative_file.as_posix(), classification, "skipped",
                         reason + " Excluded pending compatibility review.",
                     )
                     if review_archive:
                         event["review_archive"] = review_archive
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     continue
                 if classification == "CLIENT_ONLY":
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_client_only_mods",
-                        relative_file.as_posix(),
-                        classification,
-                        "skipped",
-                        reason,
+                        filter_report, "skipped_client_only_mods", relative_file.as_posix(),
+                        classification, "skipped", reason,
                     )
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     continue
 
             target_file = target_root / name
@@ -7357,18 +5989,11 @@ def extract_prebuilt_server_pack(
         raise ValueError("Mod compatibility overrides must be an object.")
     for key, value in compatibility_overrides.items():
         if not isinstance(key, str) or not isinstance(value, str):
-            raise ValueError(
-                "Mod compatibility overrides must map string IDs or paths to string policies."
-            )
+            raise ValueError("Mod compatibility overrides must map string IDs or paths to string policies.")
         normalized = value.strip().upper()
-        normalized = {
-            "SERVER_ONLY": "SERVER_REQUIRED",
-            "CLIENT_AND_SERVER": "BOTH_SIDES",
-        }.get(normalized, normalized)
+        normalized = {"SERVER_ONLY": "SERVER_REQUIRED", "CLIENT_AND_SERVER": "BOTH_SIDES"}.get(normalized, normalized)
         if normalized not in MOD_CLASSIFICATIONS and normalized != "EXCLUDE":
-            raise ValueError(
-                f"Unsupported mod compatibility override '{value}' for '{key}'."
-            )
+            raise ValueError(f"Unsupported mod compatibility override '{value}' for '{key}'.")
     filter_report = _ensure_mod_filter_report(filter_report, unknown_mod_policy)
 
     excluded_names: set[str] = set()
@@ -7379,16 +6004,11 @@ def extract_prebuilt_server_pack(
         with zipfile.ZipFile(archive_path) as archive:
             for index, member in enumerate(archive.infolist()):
                 normalized = member.filename.replace("\\", "/").lstrip("/")
-                if any(
-                    normalized.casefold().startswith(prefix)
-                    for prefix in excluded_prefixes
-                ):
+                if any(normalized.casefold().startswith(prefix) for prefix in excluded_prefixes):
                     excluded_names.add(member.filename)
                     continue
                 relative_posix = PurePosixPath(normalized)
-                relative = Path(
-                    *(part for part in relative_posix.parts if part not in {"/", ""})
-                )
+                relative = Path(*(part for part in relative_posix.parts if part not in {"/", ""}))
                 if member.is_dir():
                     asset = _classify_override_asset(relative)
                     if asset:
@@ -7406,15 +6026,12 @@ def extract_prebuilt_server_pack(
                     continue
 
                 mod_index = next(
-                    (
-                        part_index
-                        for part_index, part in enumerate(relative.parts)
-                        if part.casefold() == "mods"
-                    ),
+                    (part_index for part_index, part in enumerate(relative.parts) if part.casefold() == "mods"),
                     None,
                 )
                 is_mod_jar = (
-                    mod_index is not None and relative.suffix.casefold() == ".jar"
+                    mod_index is not None
+                    and relative.suffix.casefold() == ".jar"
                 )
                 needs_temp_file = (
                     is_mod_jar
@@ -7423,12 +6040,8 @@ def extract_prebuilt_server_pack(
                 )
                 temporary_file = None
                 if needs_temp_file:
-                    temporary_file = (
-                        temporary_root / f"{index}{relative.suffix.lower()}"
-                    )
-                    with archive.open(member, "r") as source, temporary_file.open(
-                        "xb"
-                    ) as output:
+                    temporary_file = temporary_root / f"{index}{relative.suffix.lower()}"
+                    with archive.open(member, "r") as source, temporary_file.open("xb") as output:
                         shutil.copyfileobj(source, output)
 
                 asset = _classify_override_asset(relative, temporary_file)
@@ -7443,20 +6056,14 @@ def extract_prebuilt_server_pack(
                     continue
 
                 if exclude_mod_jars:
-                    archive_details = _apply_known_mod_compatibility(
-                        _inspect_mod_archive(temporary_file)
-                    )
+                    archive_details = _apply_known_mod_compatibility(_inspect_mod_archive(temporary_file))
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "prebuilt_mods_replaced_by_manifest",
-                        relative_posix.as_posix(),
-                        archive_details.get("classification", "UNKNOWN"),
+                        filter_report, "prebuilt_mods_replaced_by_manifest",
+                        relative_posix.as_posix(), archive_details.get("classification", "UNKNOWN"),
                         "replaced_by_manifest",
                         "Bundled prebuilt JAR was inspected but not installed; the embedded CurseForge manifest is authoritative for selected project/file IDs.",
                     )
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     excluded_names.add(member.filename)
                     continue
 
@@ -7467,94 +6074,57 @@ def extract_prebuilt_server_pack(
                         filename=mod_relative,
                     )
                 except ValueError as exc:
-                    raise ValueError(
-                        f"Invalid override for {mod_relative}: {exc}"
-                    ) from exc
+                    raise ValueError(f"Invalid override for {mod_relative}: {exc}") from exc
                 if override == "UNKNOWN":
                     override = None
-                archive_details = _apply_known_mod_compatibility(
-                    _inspect_mod_archive(temporary_file)
-                )
+                archive_details = _apply_known_mod_compatibility(_inspect_mod_archive(temporary_file))
                 if override == "EXCLUDE":
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_user_excluded_mods",
-                        relative_posix.as_posix(),
-                        archive_details.get("classification", "UNKNOWN"),
-                        "skipped",
-                        "Excluded by the configured user override.",
+                        filter_report, "skipped_user_excluded_mods", relative_posix.as_posix(),
+                        archive_details.get("classification", "UNKNOWN"), "skipped", "Excluded by the configured user override.",
                     )
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     excluded_names.add(member.filename)
                     continue
                 if archive_details.get("classification") == "CLIENT_ONLY":
-                    classification, reason = (
-                        archive_details["classification"],
-                        archive_details["reason"],
-                    )
+                    classification, reason = archive_details["classification"], archive_details["reason"]
                 elif override:
                     classification = override
                     reason = "Compatibility was set by the configured user override."
                 else:
-                    classification, reason = (
-                        archive_details["classification"],
-                        archive_details["reason"],
-                    )
+                    classification, reason = archive_details["classification"], archive_details["reason"]
                 target_incompatibility = _archive_target_incompatibility(
                     archive_details, expected_minecraft_version, expected_loader_id
                 )
                 if target_incompatibility:
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_incompatible_files",
-                        relative_posix.as_posix(),
-                        "INCOMPATIBLE",
-                        "skipped",
-                        target_incompatibility,
+                        filter_report, "skipped_incompatible_files", relative_posix.as_posix(),
+                        "INCOMPATIBLE", "skipped", target_incompatibility,
                     )
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     excluded_names.add(member.filename)
                     continue
                 if classification == "CLIENT_ONLY":
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "skipped_client_only_mods",
-                        relative_posix.as_posix(),
-                        classification,
-                        "skipped",
-                        reason,
+                        filter_report, "skipped_client_only_mods", relative_posix.as_posix(),
+                        classification, "skipped", reason,
                     )
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     excluded_names.add(member.filename)
                     continue
                 if classification == "UNKNOWN":
                     review_archive = _preserve_compatibility_review_archive(
                         temporary_file,
                         destination / "pending-compatibility-review",
-                        None,
-                        None,
-                        relative_posix.name,
-                        filter_report,
+                        None, None, relative_posix.name, filter_report,
                     )
                     event = _record_mod_filter_event(
-                        filter_report,
-                        "unknown_compatibility_files",
-                        relative_posix.as_posix(),
-                        classification,
-                        "skipped",
-                        reason + " Excluded pending compatibility review.",
+                        filter_report, "unknown_compatibility_files", relative_posix.as_posix(),
+                        classification, "skipped", reason + " Excluded pending compatibility review.",
                     )
                     if review_archive:
                         event["review_archive"] = review_archive
-                    _record_compatibility_decision(
-                        filter_report, event, archive_details
-                    )
+                    _record_compatibility_decision(filter_report, event, archive_details)
                     excluded_names.add(member.filename)
                     continue
                 event = _record_mod_filter_event(
@@ -7579,15 +6149,13 @@ def _configure_java_memory(server_dir: Path, memory_mb: int) -> None:
     if memory_mb < 512:
         raise ValueError("Server memory allocation must be at least 512 MB.")
     args_file = server_dir / "user_jvm_args.txt"
-    old_lines = (
-        args_file.read_text(encoding="utf-8").splitlines() if args_file.exists() else []
-    )
+    old_lines = args_file.read_text(encoding="utf-8").splitlines() if args_file.exists() else []
     preserved = [
-        line for line in old_lines if not re.match(r"^\s*-Xm[sx]\d+[mMgG]\s*$", line)
+        line for line in old_lines
+        if not re.match(r"^\s*-Xm[sx]\d+[mMgG]\s*$", line)
     ]
     args_file.write_text(
-        "\n".join([f"-Xms{min(2048, memory_mb)}M", f"-Xmx{memory_mb}M", *preserved])
-        + "\n",
+        "\n".join([f"-Xms{min(2048, memory_mb)}M", f"-Xmx{memory_mb}M", *preserved]) + "\n",
         encoding="utf-8",
     )
 
@@ -7595,17 +6163,16 @@ def _configure_java_memory(server_dir: Path, memory_mb: int) -> None:
 def _ensure_windows_forge_launcher(server_dir: Path) -> None:
     if (server_dir / "run.bat").is_file() or (server_dir / "run.sh").is_file():
         return
-    win_args = next(
-        server_dir.glob("libraries/net/minecraftforge/forge/*/win_args.txt"), None
-    )
+    win_args = next(server_dir.glob("libraries/net/minecraftforge/forge/*/win_args.txt"), None)
     if not win_args:
-        raise RuntimeError(
-            "Forge installation completed but did not create its expected Windows launch arguments."
-        )
+        raise RuntimeError("Forge installation completed but did not create its expected Windows launch arguments.")
     relative_args = win_args.relative_to(server_dir).as_posix().replace("/", "\\")
     script = server_dir / "run.bat"
     script.write_text(
-        "@echo off\r\n" "java @user_jvm_args.txt @" + relative_args + " %*\r\n",
+        "@echo off\r\n"
+        "java @user_jvm_args.txt @"
+        + relative_args
+        + " %*\r\n",
         encoding="ascii",
     )
 
@@ -7749,7 +6316,9 @@ def _forge_dependency_candidates(
                 f"Minecraft {minecraft_version}"
             )
             continue
-        selected = _best_curseforge_file([item for _, item in selection_pool])
+        selected = _best_curseforge_file(
+            [item for _, item in selection_pool]
+        )
         selected_file_id = int(selected["id"])
         listed_file_ids = [file_id for file_id, _ in compatible]
         LOGGER.info(
@@ -7856,10 +6425,8 @@ def resolve_missing_forge_dependencies(
     unknown_mod_policy = _normalize_unknown_mod_policy(unknown_mod_policy)
     mods_directory = Path(mods_directory).expanduser().resolve()
     mods_directory.mkdir(parents=True, exist_ok=True)
-    report = (
-        filter_report
-        if filter_report is not None
-        else _new_mod_filter_report(unknown_mod_policy)
+    report = filter_report if filter_report is not None else _new_mod_filter_report(
+        unknown_mod_policy
     )
     owns_session = session is None
     client = session or requests.Session()
@@ -7905,8 +6472,7 @@ def resolve_missing_forge_dependencies(
                 missing = [
                     item
                     for item in forge_report.get("required_dependencies", [])
-                    if item.get("status")
-                    in {
+                    if item.get("status") in {
                         "missing",
                         "incompatible",
                         "unverified_version",
@@ -7930,12 +6496,10 @@ def resolve_missing_forge_dependencies(
                 )
                 added_any = False
                 for mod_id, requirements in grouped.items():
-                    version_ranges = sorted(
-                        {
-                            str(item.get("version_range", "")).strip()
-                            for item in requirements
-                        }
-                    )
+                    version_ranges = sorted({
+                        str(item.get("version_range", "")).strip()
+                        for item in requirements
+                    })
                     installed_mod, installed_providers = _find_installed_mod_provider(
                         staged_mods, mod_id
                     )
@@ -7949,8 +6513,7 @@ def resolve_missing_forge_dependencies(
                         version_satisfies(
                             str(installed_mod.get("version", "")),
                             version_range,
-                        )
-                        is True
+                        ) is True
                         for version_range in version_ranges
                     ):
                         summary["already_installed"].append(mod_id)
@@ -7964,12 +6527,10 @@ def resolve_missing_forge_dependencies(
                             mod_id,
                             installed_mod.get("version", ""),
                             installed_mod.get("file"),
-                            sorted(
-                                {
-                                    str(item.get("mod", "unknown"))
-                                    for item in requirements
-                                }
-                            ),
+                            sorted({
+                                str(item.get("mod", "unknown"))
+                                for item in requirements
+                            }),
                         )
                         continue
                     if installed_mod and preserve_existing_mods:
@@ -7985,28 +6546,24 @@ def resolve_missing_forge_dependencies(
                         )
                         summary["already_installed"].append(mod_id)
                         preserved_pinned_conflicts.add(mod_id)
-                        summary["warnings"].append(
-                            {
-                                "mod_id": mod_id,
-                                "version": installed_version,
-                                "file": installed_mod.get("file"),
-                                "required_ranges": version_ranges,
-                                "required_by": sorted(
-                                    {
-                                        f"{item.get('mod')} ({item.get('file')})"
-                                        for item in requirements
-                                    }
-                                ),
-                                "status": "manifest_pinned_version_preserved",
-                                "detail": (
-                                    f"Preserved manifest-selected {mod_id} {installed_version} "
-                                    f"instead of downloading a different version. The installed "
-                                    f"pack combination declares requirement(s) {version_ranges or ['any']}. "
-                                    "The installer will assemble the pack unchanged; verify the "
-                                    "same client pack launches successfully before hosting."
-                                ),
-                            }
-                        )
+                        summary["warnings"].append({
+                            "mod_id": mod_id,
+                            "version": installed_version,
+                            "file": installed_mod.get("file"),
+                            "required_ranges": version_ranges,
+                            "required_by": sorted({
+                                f"{item.get('mod')} ({item.get('file')})"
+                                for item in requirements
+                            }),
+                            "status": "manifest_pinned_version_preserved",
+                            "detail": (
+                                f"Preserved manifest-selected {mod_id} {installed_version} "
+                                f"instead of downloading a different version. The installed "
+                                f"pack combination declares requirement(s) {version_ranges or ['any']}. "
+                                "The installer will assemble the pack unchanged; verify the "
+                                "same client pack launches successfully before hosting."
+                            ),
+                        })
                         summary.setdefault("resolved_by_mod_id", {})[mod_id] = {
                             "version": installed_version,
                             "file": installed_mod.get("file"),
@@ -8014,10 +6571,7 @@ def resolve_missing_forge_dependencies(
                         }
                         LOGGER.warning(
                             "Preserving pack-pinned Forge dependency without download: mod_id=%s installed_version=%s required_ranges=%s file=%s",
-                            mod_id,
-                            installed_version,
-                            version_ranges,
-                            installed_mod.get("file"),
+                            mod_id, installed_version, version_ranges, installed_mod.get("file"),
                         )
                         continue
                     # A metadata index maps each mod ID to only one provider. A pack can
@@ -8035,9 +6589,7 @@ def resolve_missing_forge_dependencies(
                                 continue
                             other_mod_ids = sorted(set(provider_mods) - {mod_id})
                             if other_mod_ids:
-                                unsafe_providers.append(
-                                    (provider_path.name, other_mod_ids)
-                                )
+                                unsafe_providers.append((provider_path.name, other_mod_ids))
                             else:
                                 providers.append(provider_path)
                         if unsafe_providers:
@@ -8045,21 +6597,17 @@ def resolve_missing_forge_dependencies(
                                 f"{name} also contains {', '.join(other_ids)}"
                                 for name, other_ids in unsafe_providers
                             )
-                            summary["unresolved"].append(
-                                {
-                                    "mod_id": mod_id,
-                                    "version_ranges": version_ranges,
-                                    "required_by": sorted(
-                                        {
-                                            f"{item.get('mod')} ({item.get('file')})"
-                                            for item in requirements
-                                        }
-                                    ),
-                                    "detail": (
-                                        f"Cannot safely replace incompatible {mod_id}: {details}."
-                                    ),
-                                }
-                            )
+                            summary["unresolved"].append({
+                                "mod_id": mod_id,
+                                "version_ranges": version_ranges,
+                                "required_by": sorted({
+                                    f"{item.get('mod')} ({item.get('file')})"
+                                    for item in requirements
+                                }),
+                                "detail": (
+                                    f"Cannot safely replace incompatible {mod_id}: {details}."
+                                ),
+                            })
                             continue
                         conflict_directory = Path(temp_dir) / "replaced-conflicts"
                         conflict_directory.mkdir(exist_ok=True)
@@ -8084,20 +6632,16 @@ def resolve_missing_forge_dependencies(
                             "selected manifest dependency graph. Strict manifest mode will "
                             "not search unrelated CurseForge projects or download guessed matches."
                         )
-                        summary["unresolved"].append(
-                            {
-                                "mod_id": mod_id,
-                                "version_ranges": version_ranges,
-                                "required_by": sorted(
-                                    {
-                                        f"{item.get('mod')} ({item.get('file')})"
-                                        for item in requirements
-                                    }
-                                ),
-                                "detail": detail,
-                                "status": "not_in_manifest_dependency_graph",
-                            }
-                        )
+                        summary["unresolved"].append({
+                            "mod_id": mod_id,
+                            "version_ranges": version_ranges,
+                            "required_by": sorted({
+                                f"{item.get('mod')} ({item.get('file')})"
+                                for item in requirements
+                            }),
+                            "detail": detail,
+                            "status": "not_in_manifest_dependency_graph",
+                        })
                         LOGGER.warning("Strict manifest dependency policy: %s", detail)
                         continue
                     attempted_mod_ids.add(mod_id)
@@ -8110,12 +6654,10 @@ def resolve_missing_forge_dependencies(
                             minecraft_version,
                             forge_version,
                             version_ranges=version_ranges,
-                            parent_mods=sorted(
-                                {
-                                    str(item.get("mod", "unknown"))
-                                    for item in requirements
-                                }
-                            ),
+                            parent_mods=sorted({
+                                str(item.get("mod", "unknown"))
+                                for item in requirements
+                            }),
                         )
                     except (requests.RequestException, ValueError, KeyError) as exc:
                         candidates = []
@@ -8128,9 +6670,7 @@ def resolve_missing_forge_dependencies(
                             continue
                         attempted_files.add(identity)
                         before = {
-                            jar.name
-                            for jar in staged_mods.glob("*.jar")
-                            if jar.is_file()
+                            jar.name for jar in staged_mods.glob("*.jar") if jar.is_file()
                         }
                         client_only_before = len(
                             report.get("skipped_client_only_mods", [])
@@ -8138,20 +6678,16 @@ def resolve_missing_forge_dependencies(
                         candidate_manifest = {
                             "minecraft": {
                                 "version": minecraft_version,
-                                "modLoaders": [
-                                    {
-                                        "id": f"forge-{forge_version}",
-                                        "primary": True,
-                                    }
-                                ],
+                                "modLoaders": [{
+                                    "id": f"forge-{forge_version}",
+                                    "primary": True,
+                                }],
                             },
-                            "files": [
-                                {
-                                    "projectID": project_id,
-                                    "fileID": file_id,
-                                    "required": True,
-                                }
-                            ],
+                            "files": [{
+                                "projectID": project_id,
+                                "fileID": file_id,
+                                "required": True,
+                            }],
                         }
                         resolved_paths = []
                         try:
@@ -8192,9 +6728,7 @@ def resolve_missing_forge_dependencies(
                         )
 
                         after = {
-                            jar.name
-                            for jar in staged_mods.glob("*.jar")
-                            if jar.is_file()
+                            jar.name for jar in staged_mods.glob("*.jar") if jar.is_file()
                         }
                         LOGGER.info(
                             "Forge dependency candidate materialized: requested_mod_id=%s project_id=%s file_id=%s expected_filename=%s new_filenames=%s resolved_paths=%s",
@@ -8219,9 +6753,7 @@ def resolve_missing_forge_dependencies(
                                 new_candidate_paths = [exact_candidate]
                         candidate_mods = {}
                         if new_candidate_paths:
-                            candidate_mods, _ = read_mod_metadata(
-                                new_candidate_paths[0]
-                            )
+                            candidate_mods, _ = read_mod_metadata(new_candidate_paths[0])
                         actual_mod = candidate_mods.get(mod_id)
                         if actual_mod is None:
                             actual_ids = sorted(candidate_mods)
@@ -8235,12 +6767,10 @@ def resolve_missing_forge_dependencies(
                             LOGGER.warning(
                                 "Rejecting Forge dependency candidate requested_mod_id=%s parent_mods=%s project_id=%s file_id=%s actual_mod_ids=%s reason=%s",
                                 mod_id,
-                                sorted(
-                                    {
-                                        str(item.get("mod", "unknown"))
-                                        for item in requirements
-                                    }
-                                ),
+                                sorted({
+                                    str(item.get("mod", "unknown"))
+                                    for item in requirements
+                                }),
                                 project_id,
                                 file_id,
                                 actual_ids,
@@ -8292,13 +6822,11 @@ def resolve_missing_forge_dependencies(
                                     if name not in summary["successfully_downloaded"]:
                                         summary["successfully_downloaded"].append(name)
                                 for issue in report.get("dependency_issues", []):
-                                    if issue.get(
-                                        "project_id"
-                                    ) == project_id and issue.get("status") in {
-                                        "unavailable",
-                                        "lookup_failed",
-                                        "unresolved",
-                                    }:
+                                    if (
+                                        issue.get("project_id") == project_id
+                                        and issue.get("status")
+                                        in {"unavailable", "lookup_failed", "unresolved"}
+                                    ):
                                         issue["status"] = "resolved_by_forge_validation"
                                         issue["resolved_mod_id"] = mod_id
                                         issue["selected_file_id"] = file_id
@@ -8307,12 +6835,10 @@ def resolve_missing_forge_dependencies(
                                     mod_id,
                                     mod_id,
                                     actual_mod.get("version", ""),
-                                    sorted(
-                                        {
-                                            str(item.get("mod", "unknown"))
-                                            for item in requirements
-                                        }
-                                    ),
+                                    sorted({
+                                        str(item.get("mod", "unknown"))
+                                        for item in requirements
+                                    }),
                                     project_id,
                                     file_id,
                                 )
@@ -8322,12 +6848,10 @@ def resolve_missing_forge_dependencies(
                                 LOGGER.warning(
                                     "Rejecting Forge dependency candidate requested_mod_id=%s parent_mods=%s project_id=%s file_id=%s actual_mod_id=%s actual_version=%s required_ranges=%s reason=%s",
                                     mod_id,
-                                    sorted(
-                                        {
-                                            str(item.get("mod", "unknown"))
-                                            for item in requirements
-                                        }
-                                    ),
+                                    sorted({
+                                        str(item.get("mod", "unknown"))
+                                        for item in requirements
+                                    }),
                                     project_id,
                                     file_id,
                                     mod_id,
@@ -8349,28 +6873,23 @@ def resolve_missing_forge_dependencies(
                         unresolved = {
                             "mod_id": mod_id,
                             "version_ranges": version_ranges,
-                            "required_by": sorted(
-                                {
-                                    f"{item.get('mod')} ({item.get('file')})"
-                                    for item in requirements
-                                }
-                            ),
-                            "detail": "; ".join(attempt_errors)
-                            or (
+                            "required_by": sorted({
+                                f"{item.get('mod')} ({item.get('file')})"
+                                for item in requirements
+                            }),
+                            "detail": "; ".join(attempt_errors) or (
                                 "No CurseForge project file supports this Minecraft/Forge version."
                             ),
                         }
                         summary["unresolved"].append(unresolved)
-                        report.setdefault("dependency_issues", []).append(
-                            {
-                                "dependency_mod_id": mod_id,
-                                "relation": "required",
-                                "status": "unavailable",
-                                "minecraft_version": minecraft_version,
-                                "loader": f"forge-{forge_version}",
-                                **unresolved,
-                            }
-                        )
+                        report.setdefault("dependency_issues", []).append({
+                            "dependency_mod_id": mod_id,
+                            "relation": "required",
+                            "status": "unavailable",
+                            "minecraft_version": minecraft_version,
+                            "loader": f"forge-{forge_version}",
+                            **unresolved,
+                        })
                 if not added_any:
                     break
 
@@ -8413,8 +6932,7 @@ def resolve_missing_forge_dependencies(
                     requirement["status"] = "satisfied_pinned_unverified"
             if pinned_validation_errors:
                 final_validation["errors"] = [
-                    error
-                    for error in final_validation.get("errors", [])
+                    error for error in final_validation.get("errors", [])
                     if error not in pinned_validation_errors
                 ]
                 final_validation.setdefault("warnings", []).extend(
@@ -8457,7 +6975,8 @@ def resolve_missing_forge_dependencies(
             summary["unresolved"] = [
                 item
                 for item in summary["unresolved"]
-                if not item.get("mod_id") or item.get("mod_id") in unsatisfied_ids
+                if not item.get("mod_id")
+                or item.get("mod_id") in unsatisfied_ids
             ]
             for issue in report.get("dependency_issues", []):
                 dependency_mod_id = issue.get("dependency_mod_id")
@@ -8469,22 +6988,18 @@ def resolve_missing_forge_dependencies(
                     issue["status"] = "resolved_by_forge_validation"
             if final_validation.get("errors"):
                 for error in final_validation["errors"]:
-                    if not any(
-                        item.get("detail") == error for item in summary["unresolved"]
-                    ):
-                        summary["unresolved"].append(
-                            {
-                                "detail": error,
-                                "status": "forge_validation_failed",
-                            }
-                        )
+                    if not any(item.get("detail") == error for item in summary["unresolved"]):
+                        summary["unresolved"].append({
+                            "detail": error,
+                            "status": "forge_validation_failed",
+                        })
                 report["forge_dependency_resolution"] = summary
                 return summary
 
             new_jars = [
-                jar
-                for jar in sorted(staged_mods.glob("*.jar"))
-                if jar.name not in original_names or jar.name in replacement_new_names
+                jar for jar in sorted(staged_mods.glob("*.jar"))
+                if jar.name not in original_names
+                or jar.name in replacement_new_names
             ]
             for jar in new_jars:
                 target = mods_directory / jar.name
@@ -8493,12 +7008,10 @@ def resolve_missing_forge_dependencies(
                     and target.name not in replacement_backups
                     and target.read_bytes() != jar.read_bytes()
                 ):
-                    summary["unresolved"].append(
-                        {
-                            "detail": f"Conflicting destination file already exists: {target.name}",
-                            "status": "file_conflict",
-                        }
-                    )
+                    summary["unresolved"].append({
+                        "detail": f"Conflicting destination file already exists: {target.name}",
+                        "status": "file_conflict",
+                    })
                     report["forge_dependency_resolution"] = summary
                     return summary
 
@@ -8563,8 +7076,7 @@ def resolve_missing_forge_dependencies(
                         requirement["status"] = "satisfied_pinned_unverified"
                 if committed_pinned_errors:
                     final_validation["errors"] = [
-                        error
-                        for error in final_validation.get("errors", [])
+                        error for error in final_validation.get("errors", [])
                         if error not in committed_pinned_errors
                     ]
                     final_validation.setdefault("warnings", []).extend(
@@ -8601,13 +7113,8 @@ def resolve_missing_forge_dependencies(
             client.close()
 
 
-def _validate_loader_dependency_graph(
-    mods_directory: Path,
-    minecraft_version: str,
-    loader_family: str,
-    loader_version: str,
-    report: dict,
-) -> dict:
+
+def _validate_loader_dependency_graph(mods_directory: Path, minecraft_version: str, loader_family: str, loader_version: str, report: dict) -> dict:
     """Validate normalized loader metadata after CurseForge selection.
 
     Resolution remains manifest/CurseForge driven; this pass prevents a selected
@@ -8624,9 +7131,7 @@ def _validate_loader_dependency_graph(
             errors.append(f"Could not inspect {jar.name}: {exc}")
             continue
         if details.get("loader") not in {loader_family, "unknown"}:
-            errors.append(
-                f"Wrong-loader file {jar.name}: archive declares {details.get('loader')}, target is {loader_family}."
-            )
+            errors.append(f"Wrong-loader file {jar.name}: archive declares {details.get('loader')}, target is {loader_family}.")
             report.setdefault("wrong_loader_files", []).append(jar.name)
             continue
         target = LoaderTarget(loader_family, "", minecraft_version)
@@ -8636,68 +7141,27 @@ def _validate_loader_dependency_graph(
             continue
         inspections.append((jar, details))
         for mod_id in details.get("mod_ids", []):
-            installed[str(mod_id).casefold()] = (
-                str(details.get("mod_versions", {}).get(mod_id, "")),
-                jar.name,
-            )
+            installed[str(mod_id).casefold()] = (str(details.get("mod_versions", {}).get(mod_id, "")), jar.name)
     for jar, details in inspections:
         for dep in details.get("declared_dependencies", []):
             dep_id = str(dep.get("mod_id", "")).casefold()
-            if dep_id in {
-                "minecraft",
-                loader_family + "loader",
-                "fabricloader",
-                "quilt_loader",
-            }:
+            if dep_id in {"minecraft", loader_family + "loader", "fabricloader", "quilt_loader"}:
                 continue
             if not dependency_required_on_server(dep):
                 if str(dep.get("side", "")).upper() == "CLIENT":
-                    report.setdefault("dependencies_skipped", []).append(
-                        {
-                            "parent": jar.name,
-                            "dependency": dep_id,
-                            "reason": "Dependency explicitly declares side=CLIENT.",
-                        }
-                    )
+                    report.setdefault("dependencies_skipped", []).append({"parent": jar.name, "dependency": dep_id, "reason": "Dependency explicitly declares side=CLIENT."})
                 continue
             provider = installed.get(dep_id)
             if not provider:
-                errors.append(
-                    f"{jar.name} requires missing server dependency '{dep_id}' ({dep.get('version_range', '(any)')})."
-                )
-                report.setdefault("missing_dependencies", []).append(
-                    {
-                        "parent": jar.name,
-                        "dependency": dep_id,
-                        "version_range": dep.get("version_range", ""),
-                    }
-                )
+                errors.append(f"{jar.name} requires missing server dependency '{dep_id}' ({dep.get('version_range', '(any)')}).")
+                report.setdefault("missing_dependencies", []).append({"parent": jar.name, "dependency": dep_id, "version_range": dep.get("version_range", "")})
             else:
                 required_range = str(dep.get("version_range", "")).strip()
                 actual_version = provider[0]
-                if (
-                    required_range
-                    and actual_version
-                    and version_satisfies(actual_version, required_range) is False
-                ):
-                    errors.append(
-                        f"{jar.name} requires {dep_id} {required_range}, but installed provider is {actual_version} ({provider[1]})."
-                    )
-                    report.setdefault("version_conflicts", []).append(
-                        {
-                            "parent": jar.name,
-                            "dependency": dep_id,
-                            "required": required_range,
-                            "installed": actual_version,
-                            "file": provider[1],
-                        }
-                    )
-    return {
-        "loader": loader_family,
-        "errors": errors,
-        "inspected": len(inspections),
-        "installed_providers": len(installed),
-    }
+                if required_range and actual_version and version_satisfies(actual_version, required_range) is False:
+                    errors.append(f"{jar.name} requires {dep_id} {required_range}, but installed provider is {actual_version} ({provider[1]}).")
+                    report.setdefault("version_conflicts", []).append({"parent": jar.name, "dependency": dep_id, "required": required_range, "installed": actual_version, "file": provider[1]})
+    return {"loader": loader_family, "errors": errors, "inspected": len(inspections), "installed_providers": len(installed)}
 
 
 def install_curseforge_server_pack(
@@ -8722,47 +7186,28 @@ def install_curseforge_server_pack(
     """Build a dedicated server from a manifest-pinned CurseForge modpack or prebuilt server pack."""
     unknown_mod_policy = _normalize_unknown_mod_policy(unknown_mod_policy)
     inspection = inspect_server_pack(archive_path)
-    is_prebuilt_manifest_pack = (
-        inspection.kind == "prebuilt_server" and inspection.manifest is not None
-    )
-    if (
-        inspection.kind not in {"curseforge_server_export", "curseforge_modpack"}
-        and not is_prebuilt_manifest_pack
-    ):
+    is_prebuilt_manifest_pack = inspection.kind == "prebuilt_server" and inspection.manifest is not None
+    if inspection.kind not in {"curseforge_server_export", "curseforge_modpack"} and not is_prebuilt_manifest_pack:
         validate_server_pack(archive_path)
-        raise ValueError(
-            "Selected archive is not a supported CurseForge modpack/server export."
-        )
+        raise ValueError("Selected archive is not a supported CurseForge modpack/server export.")
     if inspection.manifest is None:
-        raise ValueError(
-            "A CurseForge manifest is required to resolve pinned project/file IDs."
-        )
+        raise ValueError("A CurseForge manifest is required to resolve pinned project/file IDs.")
     if not inspection.minecraft_version or not inspection.loader_id:
-        raise ValueError(
-            "The embedded CurseForge manifest is missing Minecraft or loader metadata."
-        )
+        raise ValueError("The embedded CurseForge manifest is missing Minecraft or loader metadata.")
     loader_family, loader_version = parse_loader_id(inspection.loader_id)
     if loader_family not in {"forge", "fabric", "neoforge", "quilt"}:
-        raise ValueError(
-            f"Unsupported dedicated-server loader in manifest: {inspection.loader_id}."
-        )
+        raise ValueError(f"Unsupported dedicated-server loader in manifest: {inspection.loader_id}.")
     if not java:
         raise ValueError("Java is required to install and run this Forge server.")
     raw_destination = Path(destination).expanduser()
     if raw_destination.is_symlink():
-        raise ValueError(
-            f"Refusing to install through a symbolic-link destination: {raw_destination}"
-        )
+        raise ValueError(f"Refusing to install through a symbolic-link destination: {raw_destination}")
     destination = raw_destination.resolve()
     if destination == destination.parent:
-        raise ValueError(
-            "The filesystem root cannot be used as a server installation directory."
-        )
+        raise ValueError("The filesystem root cannot be used as a server installation directory.")
     existing = destination.exists()
     if existing and not destination.is_dir():
-        raise NotADirectoryError(
-            f"Server installation destination is not a directory: {destination}"
-        )
+        raise NotADirectoryError(f"Server installation destination is not a directory: {destination}")
     if existing and any(destination.iterdir()) and not replace_existing:
         raise FileExistsError(
             f"Server installation directory is not empty: {destination}. Back it up and explicitly approve replacement."
@@ -8774,19 +7219,12 @@ def install_curseforge_server_pack(
         dir=destination.parent,
     ) as temp_dir:
         workspace = Path(temp_dir)
-        filter_report = _new_mod_filter_report(
-            str(unknown_mod_policy).strip().casefold()
-        )
-        filter_report["target"] = {
-            "minecraft": inspection.minecraft_version,
-            "loader": loader_family,
-            "loader_version": loader_version,
-        }
+        filter_report = _new_mod_filter_report(str(unknown_mod_policy).strip().casefold())
+        filter_report["target"] = {"minecraft": inspection.minecraft_version, "loader": loader_family, "loader_version": loader_version}
         if is_prebuilt_manifest_pack:
             staging = workspace / "prebuilt"
             extract_prebuilt_server_pack(
-                Path(archive_path),
-                staging,
+                Path(archive_path), staging,
                 compatibility_overrides=compatibility_overrides,
                 unknown_mod_policy=unknown_mod_policy,
                 filter_report=filter_report,
@@ -8798,46 +7236,20 @@ def install_curseforge_server_pack(
                 server_dir = detect_server_directory(staging)
             except FileNotFoundError:
                 installer_jar = next(
-                    (
-                        path
-                        for path in staging.rglob("*-installer.jar")
-                        if path.is_file()
-                    ),
+                    (path for path in staging.rglob("*-installer.jar") if path.is_file()),
                     None,
                 )
                 if installer_jar and installer_jar.is_file():
-                    server_dir = install_forge_installer(
-                        installer_jar.parent, installer_jar, java
-                    )
+                    server_dir = install_forge_installer(installer_jar.parent, installer_jar, java)
                 else:
                     if loader_family == "forge":
-                        install_forge(
-                            staging, inspection.minecraft_version, loader_version, java
-                        )
+                        install_forge(staging, inspection.minecraft_version, loader_version, java)
                     else:
-                        install_loader_server(
-                            staging,
-                            LoaderTarget(
-                                loader_family,
-                                loader_version,
-                                inspection.minecraft_version,
-                            ),
-                            java,
-                        )
-                    server_dir = (
-                        detect_server_directory(staging)
-                        if loader_family == "forge"
-                        else staging
-                    )
+                        install_loader_server(staging, LoaderTarget(loader_family, loader_version, inspection.minecraft_version), java)
+                    server_dir = detect_server_directory(staging) if loader_family == "forge" else staging
             if inspection.overrides_path:
-                override_dir = staging / Path(
-                    *PurePosixPath(inspection.overrides_path).parts
-                )
-                if (
-                    override_dir.is_dir()
-                    and override_dir != server_dir
-                    and not server_dir.is_relative_to(override_dir)
-                ):
+                override_dir = staging / Path(*PurePosixPath(inspection.overrides_path).parts)
+                if override_dir.is_dir() and override_dir != server_dir and not server_dir.is_relative_to(override_dir):
                     _copy_tree_without_overwrite(override_dir, server_dir)
                     shutil.rmtree(override_dir)
             if existing and any(destination.iterdir()):
@@ -8852,9 +7264,7 @@ def install_curseforge_server_pack(
             mods_directory = staging / "mods"
             resource_pack_library = staging / "resource-pack-library"
 
-        def persist_pending_build(
-            blockers: list[str] | None = None,
-        ) -> tuple[Path, Path]:
+        def persist_pending_build(blockers: list[str] | None = None) -> tuple[Path, Path]:
             """Keep the successfully prepared portion of a blocked build without marking it ready."""
             timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             pending_build = destination.parent / (
@@ -8891,8 +7301,7 @@ def install_curseforge_server_pack(
                 manual_selection_callback=manual_selection_callback,
                 unknown_required_dependency_callback=unknown_required_dependency_callback,
                 resource_pack_library=resource_pack_library,
-                pending_asset_directory=destination.parent
-                / f"{destination.name}-pending-assets",
+                pending_asset_directory=destination.parent / f"{destination.name}-pending-assets",
                 expected_minecraft_version=inspection.minecraft_version,
                 expected_loader_id=inspection.loader_id,
             )
@@ -8901,9 +7310,7 @@ def install_curseforge_server_pack(
             try:
                 pending_build, decision_report = persist_pending_build(blockers)
             except OSError as report_error:
-                LOGGER.warning(
-                    "Could not preserve the pending server build: %s", report_error
-                )
+                LOGGER.warning("Could not preserve the pending server build: %s", report_error)
                 raise
             exc.args = (
                 f"{exc}\nPartial build preserved (NOT READY): {pending_build}\n"
@@ -8935,13 +7342,9 @@ def install_curseforge_server_pack(
                     ],
                     filter_report,
                 ) from None
-            target = LoaderTarget(
-                loader_family, loader_version, inspection.minecraft_version
-            )
+            target = LoaderTarget(loader_family, loader_version, inspection.minecraft_version)
             if loader_family == "forge":
-                install_forge(
-                    staging, inspection.minecraft_version, loader_version, java
-                )
+                install_forge(staging, inspection.minecraft_version, loader_version, java)
                 server_dir = detect_server_directory(staging)
             else:
                 install_loader_server(staging, target, java)
@@ -8957,39 +7360,21 @@ def install_curseforge_server_pack(
         )
         if loader_family == "forge":
             dependency_resolution = resolve_missing_forge_dependencies(
-                server_dir / "mods",
-                inspection.minecraft_version,
-                loader_version,
-                api_key,
-                direct_download_urls=direct_download_urls,
-                verified_file_pages=verified_file_pages,
-                compatibility_overrides=compatibility_overrides,
-                unknown_mod_policy=unknown_mod_policy,
-                download_manager=download_manager,
-                manual_selection_callback=manual_selection_callback,
-                filter_report=filter_report,
-                strict_manifest_dependencies=True,
+                server_dir / "mods", inspection.minecraft_version, loader_version, api_key,
+                direct_download_urls=direct_download_urls, verified_file_pages=verified_file_pages,
+                compatibility_overrides=compatibility_overrides, unknown_mod_policy=unknown_mod_policy,
+                download_manager=download_manager, manual_selection_callback=manual_selection_callback,
+                filter_report=filter_report, strict_manifest_dependencies=True,
                 unknown_required_dependency_callback=unknown_required_dependency_callback,
             )
             forge_dependency_report = dependency_resolution["forge_validation"]
             filter_report["forge_dependency_validation"] = forge_dependency_report
             filter_report["forge_dependency_resolution"] = dependency_resolution
         else:
-            dependency_resolution = {
-                "unresolved": [],
-                "warnings": [],
-                "rounds": 0,
-                "loader": loader_family,
-            }
+            dependency_resolution = {"unresolved": [], "warnings": [], "rounds": 0, "loader": loader_family}
             forge_dependency_report = {"errors": [], "loader": loader_family}
-            filter_report["loader_dependency_validation"] = (
-                _validate_loader_dependency_graph(
-                    server_dir / "mods",
-                    inspection.minecraft_version,
-                    loader_family,
-                    loader_version,
-                    filter_report,
-                )
+            filter_report["loader_dependency_validation"] = _validate_loader_dependency_graph(
+                server_dir / "mods", inspection.minecraft_version, loader_family, loader_version, filter_report
             )
         _update_compatibility_report_summary(filter_report)
         report_path = server_dir / "mod_filter_report.json"
@@ -8997,18 +7382,9 @@ def install_curseforge_server_pack(
             json.dumps(filter_report, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
-        unresolved_compatibility = list(
-            filter_report.get("unknown_compatibility_files", [])
-        )
-        loader_dependency_errors = filter_report.get(
-            "loader_dependency_validation", {}
-        ).get("errors", [])
-        if (
-            forge_dependency_report["errors"]
-            or dependency_resolution["unresolved"]
-            or unresolved_compatibility
-            or loader_dependency_errors
-        ):
+        unresolved_compatibility = list(filter_report.get("unknown_compatibility_files", []))
+        loader_dependency_errors = filter_report.get("loader_dependency_validation", {}).get("errors", [])
+        if forge_dependency_report["errors"] or dependency_resolution["unresolved"] or unresolved_compatibility or loader_dependency_errors:
             details = "\n".join(
                 f"- {error}"
                 for error in (
@@ -9026,11 +7402,7 @@ def install_curseforge_server_pack(
                     ]
                 )
             )
-            blockers = [
-                line[2:] if line.startswith("- ") else line
-                for line in details.splitlines()
-                if line
-            ]
+            blockers = [line[2:] if line.startswith("- ") else line for line in details.splitlines() if line]
             pending_build, failure_report = persist_pending_build(blockers)
             raise RuntimeError(
                 "Compatibility/dependency validation is incomplete; the server was not installed as READY. "
@@ -9071,19 +7443,12 @@ def install_curseforge_server_pack(
 
 def validate_installed_server(server_dir: Path) -> None:
     if not server_dir.is_dir():
-        raise FileNotFoundError(
-            f"Server installation directory does not exist: {server_dir}"
-        )
-    if not any(
-        (server_dir / name).is_file()
-        for name in ("run.bat", "run.sh", "server.jar", "forge-server.jar")
-    ):
+        raise FileNotFoundError(f"Server installation directory does not exist: {server_dir}")
+    if not any((server_dir / name).is_file() for name in ("run.bat", "run.sh", "server.jar", "forge-server.jar")):
         if not any(server_dir.glob("forge-*-server.jar")) and not any(
             server_dir.glob("libraries/net/minecraftforge/forge/*/win_args.txt")
         ):
-            raise RuntimeError(
-                "The staged installation does not contain a recognized Forge server launcher."
-            )
+            raise RuntimeError("The staged installation does not contain a recognized Forge server launcher.")
     if not (server_dir / "mods").is_dir():
         (server_dir / "mods").mkdir()
 
@@ -9114,45 +7479,34 @@ def configure_server(
             if "=" in line and not line.lstrip().startswith("#"):
                 key, value = line.split("=", 1)
                 values[key] = value
-    values.update(
-        {
-            "server-port": str(port),
-            "server-ip": server_ip,
-            "level-name": level_name,
-            "max-players": str(max_players),
-            "motd": motd.replace("\r", " ").replace("\n", " "),
-            "view-distance": str(view_distance),
-            "simulation-distance": str(simulation_distance),
-        }
-    )
+    values.update({
+        "server-port": str(port),
+        "server-ip": server_ip,
+        "level-name": level_name,
+        "max-players": str(max_players),
+        "motd": motd.replace("\r", " ").replace("\n", " "),
+        "view-distance": str(view_distance),
+        "simulation-distance": str(simulation_distance),
+    })
     values.setdefault("online-mode", str(online_mode).lower())
     values.setdefault("allow-nether", "true")
     values.setdefault("difficulty", "normal")
     values.setdefault("gamemode", "survival")
     values.setdefault("pvp", "true")
     values.setdefault("white-list", "false")
-    props.write_text(
-        "\n".join(f"{key}={value}" for key, value in values.items()) + "\n",
-        encoding="utf-8",
-    )
-    (server_dir / "eula.txt").write_text(
-        "eula=true\n" if accept_eula else "eula=false\n", encoding="utf-8"
-    )
+    props.write_text("\n".join(f"{key}={value}" for key, value in values.items()) + "\n", encoding="utf-8")
+    (server_dir / "eula.txt").write_text("eula=true\n" if accept_eula else "eula=false\n", encoding="utf-8")
 
 
 def install_forge(server_dir: Path, minecraft: str, forge: str, java: str) -> Path:
     if not minecraft or not forge:
-        raise ValueError(
-            "Minecraft and Forge versions are required from the dedicated server pack manifest."
-        )
+        raise ValueError("Minecraft and Forge versions are required from the dedicated server pack manifest.")
     installer = server_dir / "forge-installer.jar"
     artifact = f"{minecraft}-{forge}"
     url = f"https://maven.minecraftforge.net/net/minecraftforge/forge/{artifact}/forge-{artifact}-installer.jar"
     with requests.get(url, stream=True, timeout=60) as response:
         if response.status_code != 200:
-            raise RuntimeError(
-                f"Forge installer download failed: HTTP {response.status_code}"
-            )
+            raise RuntimeError(f"Forge installer download failed: HTTP {response.status_code}")
         with installer.open("wb") as out:
             for chunk in response.iter_content(1024 * 1024):
                 if chunk:
@@ -9161,31 +7515,18 @@ def install_forge(server_dir: Path, minecraft: str, forge: str, java: str) -> Pa
         with zipfile.ZipFile(installer) as installer_archive:
             bad_member = installer_archive.testzip()
     except (zipfile.BadZipFile, EOFError) as exc:
-        raise RuntimeError(
-            "Downloaded Forge installer is not a valid archive."
-        ) from exc
+        raise RuntimeError("Downloaded Forge installer is not a valid archive.") from exc
     if bad_member:
-        raise RuntimeError(
-            f"Downloaded Forge installer failed integrity verification: {bad_member}"
-        )
+        raise RuntimeError(f"Downloaded Forge installer failed integrity verification: {bad_member}")
     return install_forge_installer(server_dir, installer, java)
 
 
 def install_forge_installer(server_dir: Path, installer: Path, java: str) -> Path:
-    result = subprocess.run(
-        [java, "-jar", str(installer), "--installServer"],
-        cwd=server_dir,
-        capture_output=True,
-        text=True,
-        timeout=300,
-    )
+    result = subprocess.run([java, "-jar", str(installer), "--installServer"],
+                            cwd=server_dir, capture_output=True, text=True, timeout=300)
     if result.returncode != 0:
-        raise RuntimeError(
-            "Forge installation failed:\n" + (result.stdout + result.stderr)
-        )
+        raise RuntimeError("Forge installation failed:\n" + (result.stdout + result.stderr))
     try:
         return detect_server_directory(server_dir)
     except FileNotFoundError as exc:
-        raise RuntimeError(
-            "Forge setup completed but no recognized server startup files were created."
-        ) from exc
+        raise RuntimeError("Forge setup completed but no recognized server startup files were created.") from exc
